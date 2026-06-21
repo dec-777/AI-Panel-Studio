@@ -17,6 +17,7 @@ import { DiscussionStartPolicy } from "../../../domain/discussion/services/discu
 import { DiscussionEndingPolicy } from "../../../domain/discussion/services/discussion_ending_policy.js";
 import { FixedClock } from "../../../../tests/fakes/fixed_clock.js";
 import { DeterministicIdGenerator } from "../../../../tests/fakes/deterministic_id_generator.js";
+import { sseManager } from "../../../infrastructure/events/sse/sse_connection_manager.js";
 
 // Shared instances — all requests use the same in-memory store
 const c = new FixedClock(new Date("2026-06-21T12:00:00.000Z"));
@@ -43,6 +44,7 @@ export class DiscussionController {
     try {
       const uc = new CreateDiscussionAndGenerateLineupUseCase(discRepo, partRepo, lineupGen, schemaVal, lineupVal, c, ig);
       const result = await uc.execute(req.body);
+      sseManager.publish(result.discussion.id, { type: "discussion_started", payload: { discussionId: result.discussion.id, status: result.discussion.status } });
       res.status(201).json(DiscussionPresenter.toCreateResponse(result));
     } catch (e: any) {
       if (e.message?.includes("话题")) return res.status(400).json({ error: e.message });
@@ -60,11 +62,23 @@ export class DiscussionController {
     try {
       const uc = new StartDiscussionUseCase(discRepo, partRepo, startPolicy, eventPub, runner, c);
       const result = await uc.execute(req.params.id);
+      sseManager.publish(req.params.id, { type: "discussion_started", payload: result });
       res.json(result);
     } catch (e: any) {
       if (e.message?.includes("不存在")) return res.status(404).json({ error: e.message });
       res.status(400).json({ error: e.message });
     }
+  }
+  async events(req: Request, res: Response) {
+    const d = await discRepo.findById(req.params.id);
+    if (!d) return res.status(404).json({ error: "讨论不存在" });
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    });
+    res.write(`data: ${JSON.stringify({ type: "connected", payload: { discussionId: req.params.id } })}\n\n`);
+    sseManager.addClient(req.params.id, res);
   }
   async getMessages(req: Request, res: Response) {
     const items = await msgRepo.findByDiscussionId(req.params.id);

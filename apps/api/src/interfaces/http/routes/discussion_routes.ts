@@ -12,6 +12,7 @@ export function createDiscussionRoutes(): Router {
   router.get("/discussions/:id/messages", (req, res) => ctrl.getMessages(req, res));
   router.get("/discussions/:id/insights", (req, res) => ctrl.getInsights(req, res));
   router.post("/discussions/:id/end", (req, res) => ctrl.end(req, res));
+  router.get("/discussions/:id/events", (req, res) => ctrl.events(req, res));
 
   return router;
 }
