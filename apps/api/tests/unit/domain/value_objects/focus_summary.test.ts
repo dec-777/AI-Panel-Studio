@@ -61,6 +61,18 @@ describe("FocusSummary", () => {
         FocusSummary.create("系统选择该专家发言")
       ).toThrow(FocusSummaryValidationError);
     });
+
+    it("throws for internal dispatch expression", () => {
+      expect(() =>
+        FocusSummary.create("内部调度决定跳过该专家")
+      ).toThrow(FocusSummaryValidationError);
+    });
+
+    it("throws for system dispatch expression", () => {
+      expect(() =>
+        FocusSummary.create("系统调度该专家继续发言")
+      ).toThrow(FocusSummaryValidationError);
+    });
   });
 
   describe("value object semantics", () => {

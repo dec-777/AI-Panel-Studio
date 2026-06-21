@@ -10,15 +10,18 @@
  * 4. 应控制为简短中文摘要
  */
 
-/** 禁止出现在 focusSummary 中的关键词（隐藏推理/思维链/内部调度） */
+import { DomainError } from "../errors/domain_error.js";
+
+/** 禁止出现在 focusSummary 中的关键词 */
 const FORBIDDEN_PATTERNS = [
   /思维链/,
   /chain.of.thought/i,
   /thought.process/i,
   /隐藏推理/,
   /内部推理/,
+  /内部调度/,
+  /系统调度/,
   /系统选择.*发言/,
-  /我举手/,
 ];
 
 export class FocusSummary {
@@ -50,14 +53,8 @@ export class FocusSummary {
   }
 }
 
-export class FocusSummaryValidationError extends Error {
+export class FocusSummaryValidationError extends DomainError {
   constructor(message: string) {
-    super(message);
-    Object.defineProperty(this, "name", {
-      value: "FocusSummaryValidationError",
-      enumerable: false,
-      configurable: true,
-      writable: true,
-    });
+    super(message, "FocusSummaryValidationError");
   }
 }

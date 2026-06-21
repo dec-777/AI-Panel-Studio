@@ -2,11 +2,9 @@
  * HexColor — 十六进制颜色值对象
  *
  * 对应 SPEC.md FR-008、DOMAIN_MODEL.md §5
- *
- * 规则：
- * 1. 必须为合法十六进制颜色格式 #RRGGBB
- * 2. 不判断颜色是否美观或重复（后续需求）
  */
+
+import { DomainError } from "../errors/domain_error.js";
 
 const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
@@ -27,14 +25,8 @@ export class HexColor {
   }
 }
 
-export class HexColorValidationError extends Error {
+export class HexColorValidationError extends DomainError {
   constructor(message: string) {
-    super(message);
-    Object.defineProperty(this, "name", {
-      value: "HexColorValidationError",
-      enumerable: false,
-      configurable: true,
-      writable: true,
-    });
+    super(message, "HexColorValidationError");
   }
 }

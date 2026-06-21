@@ -2,13 +2,9 @@
  * ParticipantProfile — 嘉宾展示身份信息值对象
  *
  * 对应 SPEC.md FR-006/FR-007/FR-008、DOMAIN_MODEL.md §5
- *
- * 规则：
- * 1. name、profession、title、stance、color 必须非空
- * 2. color 通过 HexColor 校验
- * 3. 不保存模型解释文字
  */
 
+import { DomainError } from "../errors/domain_error.js";
 import { HexColor, HexColorValidationError } from "./hex_color.js";
 
 export interface ParticipantProfileInput {
@@ -78,14 +74,8 @@ export class ParticipantProfile {
   }
 }
 
-export class ParticipantProfileValidationError extends Error {
+export class ParticipantProfileValidationError extends DomainError {
   constructor(message: string) {
-    super(message);
-    Object.defineProperty(this, "name", {
-      value: "ParticipantProfileValidationError",
-      enumerable: false,
-      configurable: true,
-      writable: true,
-    });
+    super(message, "ParticipantProfileValidationError");
   }
 }

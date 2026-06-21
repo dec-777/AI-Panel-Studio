@@ -10,6 +10,8 @@
  * 4. 非整数、过小、过大均为领域错误
  */
 
+import { DomainError } from "../errors/domain_error.js";
+
 /** V1 专家人数可配置范围 */
 export const EXPERT_COUNT_MIN = 2;
 export const EXPERT_COUNT_MAX = 6;
@@ -18,11 +20,6 @@ export const EXPERT_COUNT_DEFAULT = 4;
 export class ExpertCount {
   private constructor(public readonly value: number) {}
 
-  /**
-   * 创建 ExpertCount 值对象。
-   * @param raw 原始输入；undefined 时使用默认值 4
-   * @throws {ExpertCountValidationError} 当值不合法时
-   */
   static create(raw?: number): ExpertCount {
     const value = raw ?? EXPERT_COUNT_DEFAULT;
 
@@ -52,19 +49,9 @@ export class ExpertCount {
   }
 }
 
-/**
- * ExpertCountValidationError — ExpertCount 校验失败领域错误
- *
- * 应用层应将此错误映射为 HTTP 400
- */
-export class ExpertCountValidationError extends Error {
+/** 应用层应将此错误映射为 HTTP 400 */
+export class ExpertCountValidationError extends DomainError {
   constructor(message: string) {
-    super(message);
-    Object.defineProperty(this, "name", {
-      value: "ExpertCountValidationError",
-      enumerable: false,
-      configurable: true,
-      writable: true,
-    });
+    super(message, "ExpertCountValidationError");
   }
 }

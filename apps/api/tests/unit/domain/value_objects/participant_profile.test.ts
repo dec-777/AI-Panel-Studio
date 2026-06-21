@@ -6,22 +6,12 @@
 
 import { describe, it, expect } from "vitest";
 import {
+  ParticipantProfile,
   ParticipantProfileValidationError,
 } from "../../../../src/domain/discussion/value_objects/participant_profile.js";
 
-// ParticipantProfile 依赖 HexColor，但测试中只测字段完整性
-// HexColor 的校验已在 hex_color.test.ts 中覆盖
-
 describe("ParticipantProfile", () => {
-  // TC-VO-PROFILE-01: rejects missing participant display fields
-  // Note: ParticipantProfile 使用 HexColor.create 校验颜色，
-  // 但字段非空校验是本测试的焦点
-
-  it("accepts a complete profile via factory", async () => {
-    // 动态导入以延迟到实现存在时再执行
-    const { ParticipantProfile } = await import(
-      "../../../../src/domain/discussion/value_objects/participant_profile.js"
-    );
+  it("accepts a complete profile", () => {
     const profile = ParticipantProfile.create({
       name: "周启明",
       profession: "AI 工程负责人",
@@ -36,10 +26,7 @@ describe("ParticipantProfile", () => {
     expect(profile.color).toBe("#2563EB");
   });
 
-  it("rejects profile with missing name", async () => {
-    const { ParticipantProfile } = await import(
-      "../../../../src/domain/discussion/value_objects/participant_profile.js"
-    );
+  it("rejects profile with missing name", () => {
     expect(() =>
       ParticipantProfile.create({
         name: "",
@@ -51,10 +38,7 @@ describe("ParticipantProfile", () => {
     ).toThrow(ParticipantProfileValidationError);
   });
 
-  it("rejects profile with missing profession", async () => {
-    const { ParticipantProfile } = await import(
-      "../../../../src/domain/discussion/value_objects/participant_profile.js"
-    );
+  it("rejects profile with missing profession", () => {
     expect(() =>
       ParticipantProfile.create({
         name: "Name",
@@ -66,10 +50,7 @@ describe("ParticipantProfile", () => {
     ).toThrow(ParticipantProfileValidationError);
   });
 
-  it("rejects profile with missing title", async () => {
-    const { ParticipantProfile } = await import(
-      "../../../../src/domain/discussion/value_objects/participant_profile.js"
-    );
+  it("rejects profile with missing title", () => {
     expect(() =>
       ParticipantProfile.create({
         name: "Name",
@@ -81,10 +62,7 @@ describe("ParticipantProfile", () => {
     ).toThrow(ParticipantProfileValidationError);
   });
 
-  it("rejects profile with missing stance", async () => {
-    const { ParticipantProfile } = await import(
-      "../../../../src/domain/discussion/value_objects/participant_profile.js"
-    );
+  it("rejects profile with missing stance", () => {
     expect(() =>
       ParticipantProfile.create({
         name: "Name",
@@ -96,10 +74,7 @@ describe("ParticipantProfile", () => {
     ).toThrow(ParticipantProfileValidationError);
   });
 
-  it("rejects profile with missing color", async () => {
-    const { ParticipantProfile } = await import(
-      "../../../../src/domain/discussion/value_objects/participant_profile.js"
-    );
+  it("rejects profile with missing color", () => {
     expect(() =>
       ParticipantProfile.create({
         name: "Name",
@@ -111,10 +86,7 @@ describe("ParticipantProfile", () => {
     ).toThrow(ParticipantProfileValidationError);
   });
 
-  it("rejects profile with invalid color", async () => {
-    const { ParticipantProfile } = await import(
-      "../../../../src/domain/discussion/value_objects/participant_profile.js"
-    );
+  it("rejects profile with invalid color", () => {
     expect(() =>
       ParticipantProfile.create({
         name: "Name",
@@ -124,5 +96,19 @@ describe("ParticipantProfile", () => {
         color: "blue",
       })
     ).toThrow(ParticipantProfileValidationError);
+  });
+
+  it("equals reflects full field comparison", () => {
+    const a = ParticipantProfile.create({
+      name: "A", profession: "P", title: "T", stance: "S", color: "#111111",
+    });
+    const b = ParticipantProfile.create({
+      name: "A", profession: "P", title: "T", stance: "S", color: "#111111",
+    });
+    const c = ParticipantProfile.create({
+      name: "B", profession: "P", title: "T", stance: "S", color: "#111111",
+    });
+    expect(a.equals(b)).toBe(true);
+    expect(a.equals(c)).toBe(false);
   });
 });
