@@ -1,6 +1,44 @@
+# Dependencies
 node_modules/
+
+# Build outputs
 dist/
+build/
+.next/
+out/
+
+# Environment variables
 .env
-*.log
+.env.local
+.env.*.local
+
+# Database
+data/app.db
+data/*.db-journal
+data/*.db-wal
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
 Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test
+coverage/
+test-results/
+playwright-report/
+
+# Misc
+*.tsbuildinfo
+.cache/
+temp/
+tmp/

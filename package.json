@@ -1,0 +1,23 @@
+{
+  "name": "ai-panel-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI 圆桌讨论演播厅 — 本地运行的 AI 多角色圆桌讨论 Web App MVP",
+  "scripts": {
+    "dev:web": "pnpm --filter @ai-panel/web dev",
+    "dev:api": "pnpm --filter @ai-panel/api dev",
+    "build": "pnpm --recursive build",
+    "test": "pnpm --recursive test",
+    "test:unit": "pnpm --filter @ai-panel/api test:unit",
+    "test:integration": "pnpm --filter @ai-panel/api test:integration",
+    "test:e2e": "pnpm --filter @ai-panel/api test:e2e",
+    "test:security": "pnpm --filter @ai-panel/api test:security",
+    "test:coverage": "pnpm --filter @ai-panel/api test:coverage",
+    "typecheck": "pnpm --recursive typecheck",
+    "lint": "pnpm --recursive lint",
+    "format:check": "prettier --check ."
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
