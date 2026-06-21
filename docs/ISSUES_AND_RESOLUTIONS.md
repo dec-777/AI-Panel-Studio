@@ -247,6 +247,81 @@
 
 ---
 
+## 13. API 模式下主持人追问和总结使用硬编码模板
+
+**现象**：用户询问"在 API 模式下，主持人的二次提问是如何实现的"，发现主持人追问和总结即使在开启 API 模式下仍然使用硬编码模板，而非根据实际讨论内容动态生成。
+
+**人机交互过程**：
+
+1. **用户询问实现原理**："在 API 模式下，主持人的二次提问是如何实现的"
+2. **AI 检查代码并如实汇报**：主持人追问来自 orchestrator 中 6 套硬编码模板，总结来自 FakeSummaryGenerator 4 套模板，**无论 Fake 还是 API 模式都未接入 DeepSeek**
+3. **AI 主动列出 API 模式覆盖缺口**：
+
+| 功能 | 实现方式 |
+|---|---|
+| 嘉宾阵容 | DeepSeek ✅ |
+| 专家发言 | DeepSeek ✅ |
+| 主持人开场白 | 模板 ❌ |
+| 主持人追问 | 硬编码 6 套模板 ❌ |
+| 主持人总结 | 模板 ❌ |
+| 共识/分歧 | 关键词匹配 ❌ |
+
+4. **AI 提出建议**：是否需要将主持人追问也接入 DeepSeek？
+5. **用户明确需求**："全部接入 DeepSeek，在 API 模式下，主持人的提问不能是机械化的，主持人应该统筹全局的发言后串联观点、提出追问、平衡讨论节奏"
+
+**诊断过程**：
+- orchestrator 第 81-88 行为 6 套固定追问模板，仅用 `${recent}`（发言人名字）和 `${topic}` 做变量替换
+- `getSummaryGen()` 始终返回 `FakeSummaryGenerator`，未根据 `USE_FAKE_LLM` 切换
+- `SpeechGeneratorPort` 接口缺少 `generateHostProbing` 和 `generateHostSummary` 方法
+- DeepSeek 模式下的 `speechGen`（`DeepseekSpeechGenerator`）已有 `generateHostOpening` 和 `generateExpertSpeech`，但缺少主持人的追问和总结方法
+
+**解决方案**：
+
+1. **扩展接口**：`SpeechGeneratorPort` 新增两个可选方法：
+   - `generateHostProbing(input: { topic, transcript, recentSpeakers })` — 根据 transcript 动态追问
+   - `generateHostSummary(input: { topic, transcript })` — 根据完整 transcript 生成总结
+
+2. **实现 DeepSeek 生成逻辑**（`DeepseekSpeechGenerator`）：
+   - `generateHostProbing`：传入最近 1500 字 transcript，系统 prompt 强调"保持中立、串联观点、深入追问、平衡节奏"
+   - `generateHostSummary`：传入完整 transcript（最多 3000 字），系统 prompt 强调"自然语言收场白、总结共识分歧、3-5 句"
+
+3. **更新 orchestrator**：
+   - 追问：检查 `typeof speechGen.generateHostProbing === "function"` → API 模式用 DeepSeek，Fake 模式用模板兜底
+   - 总结：检查 `typeof speechGen.generateHostSummary === "function"` → API 模式从 transcript 拼接，Fake 模式走 `getSummaryGen()`
+
+4. **架构决策**：`getSummaryGen()` 保持同步返回 `FakeSummaryGenerator`（仅 Fake 模式使用），API 模式的总结通过 orchestrator 已有的 `speechGen` 引用直接调用，避免修改 SummaryGeneratorPort 接口和 Controller
+
+**修改的关键代码**：
+
+```ts
+// orchestrator — 追问部分（前）
+const questions = [6套硬编码模板];
+const question = questions[Math.floor(turn / 5) % questions.length];
+
+// orchestrator — 追问部分（后）
+if (typeof speechGen.generateHostProbing === "function") {
+  const transcript = msgs.map(m => `[${m.speakerName}] ${m.content}`).join("\n");
+  question = await speechGen.generateHostProbing({ topic, transcript, recentSpeakers: recent });
+} else {
+  // Fake 模式兜底
+}
+```
+
+**DeepSeek 追问 Prompt 设计**：
+```
+System: 你是一位专业的圆桌讨论主持人。你的职责是保持中立，串联各方观点，提出深入追问，平衡讨论节奏。
+根据当前讨论的 transcript，提出一个有针对性的追问，引导专家们进行更深度的思想碰撞。
+追问应该：1) 回应最近的发言内容 2) 揭示观点之间的张力或联系 3) 推动讨论进入更深层次。
+
+User: 话题："..."。最近发言者：...。
+当前讨论 transcript：（最近 1500 字）
+请根据以上内容提出一个有深度的追问：
+```
+
+**人机协作模式**：用户询问实现原理 → AI 如实汇报代码现状并主动列出覆盖缺口 → AI 提出改进方向 → 用户明确"全部接入"的需求和主持人职责 → AI 设计方案并实施（扩展接口、实现追问/总结、更新 orchestrator、保持 Fake 模式兼容）
+
+---
+
 ## 总结
 
 | # | 问题 | 根因 | 解决方式 |
@@ -263,3 +338,4 @@
 | 10 | API 响应解析 | 返回 res.text() 原始 JSON | 解析 choices[0].message.content |
 | 11 | .env 未加载 | 项目缺少 dotenv，process.env 全空 | 安装 dotenv + import + 复制 .env 到子包 |
 | 12 | 主持人无专属约束 | prompt 中主持人和专家共用字段描述 | 拆分主持人/专家区块，固定主持人中立立场和职责 |
+| 13 | 主持人追问/总结用模板 | API 模式下追问和总结未接入 DeepSeek | 扩展 SpeechGeneratorPort + orchestrator 动态调度 |
