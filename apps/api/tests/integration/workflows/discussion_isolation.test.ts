@@ -20,14 +20,14 @@ beforeAll(async () => {
   return () => { server.close(); };
 });
 
-async function post(path: string, body: any) {
+async function post(path: string, body: any): Promise<any> {
   const res = await fetch(`${baseUrl}${path}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   return res.json();
 }
-async function get(path: string) {
+async function get(path: string): Promise<any> {
   const res = await fetch(`${baseUrl}${path}`);
   return res.json();
 }

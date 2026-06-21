@@ -13,6 +13,7 @@
     "test:e2e": "pnpm --filter @ai-panel/api test:e2e",
     "test:security": "pnpm --filter @ai-panel/api test:security",
     "test:coverage": "pnpm --filter @ai-panel/api test:coverage",
+    "quality": "pnpm typecheck && pnpm test:unit && pnpm test:integration && pnpm test:security",
     "typecheck": "pnpm --recursive typecheck",
     "lint": "pnpm --recursive lint",
     "format:check": "prettier --check ."
