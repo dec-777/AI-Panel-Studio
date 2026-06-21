@@ -215,3 +215,58 @@ case "message_created": {
   return { ...state, messages: [...state.messages, msg] };
 }
 ```
+
+---
+
+## 7. 点击"加入观察"报"启动讨论失败"
+
+### 报错时间
+
+2026-06-21
+
+### 报错信息
+
+前端显示：`启动讨论失败`
+
+后端直接调用 API 返回：
+```json
+{"error":"discussion.start is not a function"}
+```
+
+### 原因
+
+`apps/api/scripts/seed.ts` 中的 `preloadIntoMemory()` 使用普通 JavaScript 对象向 InMemory 仓库保存预设讨论：
+
+```ts
+// ❌ 普通对象 — 没有 .start() 方法
+discRepo.save({ id: disc.id, topic: disc.topic, status: "preparing", ... });
+```
+
+`StartDiscussionUseCase` 取出对象后调用 `discussion.start(this.clock)` 时报错。只有 `DiscussionSession` 实体实例才有 `.start()`、`.incrementMessageCount()` 等方法。
+
+### 数据流
+
+```
+seed.ts (普通对象) → InMemoryRepo.save() → UseCase.findById()
+  → discussion.start(clock) ❌ TypeError: discussion.start is not a function
+```
+
+### 修复
+
+改用领域实体工厂方法创建，并且 `main.ts` 需 `await` 等待异步加载完成后才启动服务器：
+
+```ts
+// ✅ 实体实例 — 含 .start() / .markPreparing() 等方法
+const ds = DiscussionSession.create({ topic, expertCount, clock, idGen: { next: () => disc.id } });
+const host = Participant.createHost({ discussionId: disc.id, ...disc.host, sortOrder: 0, clock, idGen: ... });
+```
+
+### 修复 Commit
+
+```
+fix: create proper DiscussionSession entities for seed data
+```
+
+### 影响范围
+
+仅影响预设讨论（seed-001 ~ seed-005）。用户通过表单新建的讨论始终创建实体实例，不受影响。
