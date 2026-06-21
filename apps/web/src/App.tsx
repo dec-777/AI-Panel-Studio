@@ -3,7 +3,7 @@ import { DiscussionList } from "./pages/DiscussionList.js";
 import { CreateDiscussionForm } from "./pages/CreateDiscussionForm.js";
 import { LineupPreview } from "./pages/LineupPreview.js";
 import { StudioPage } from "./pages/StudioPage.js";
-import { startDiscussion, fetchDiscussionDetail } from "./api/discussionApi.js";
+import { startDiscussion, fetchDiscussionDetail, deleteDiscussion } from "./api/discussionApi.js";
 
 type Page = "home" | "create" | "lineup" | "studio";
 
@@ -17,9 +17,7 @@ export function App() {
     if (joining) return;
     setJoining(true);
     try {
-      // 先获取讨论详情，判断状态
       const detail = await fetchDiscussionDetail(id);
-      // 如果是 preparing 状态，先启动讨论（触发后端 orchestrator 循环 + 专家发言）
       if (detail.discussion.status === "preparing") {
         await startDiscussion(id);
       }
@@ -36,6 +34,15 @@ export function App() {
       setStudioId(lineupData.discussion.id);
       setPage("studio");
     } catch (e: any) { alert(e.message); }
+  }
+
+  // 取消确认阵容：删除已创建的讨论，回到创建页
+  async function handleCancelLineup() {
+    if (lineupData) {
+      try { await deleteDiscussion(lineupData.discussion.id); } catch {}
+    }
+    setLineupData(null);
+    setPage("create");
   }
 
   return (
@@ -61,7 +68,7 @@ export function App() {
             {page === "lineup" && lineupData && (
               <LineupPreview
                 data={lineupData}
-                onBack={() => setPage("create")}
+                onBack={handleCancelLineup}
                 onConfirm={handleConfirmLineup}
               />
             )}
