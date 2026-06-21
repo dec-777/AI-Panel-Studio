@@ -13,10 +13,8 @@ const originalFetch = globalThis.fetch;
 
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-/** Wrap content in DeepSeek API response format: { choices: [{ message: { content } }] } */
-function ds(content: unknown) { return { choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }] }; }
-function mockFetch(content: unknown, status = 200) {
-  globalThis.fetch = (async () => ({ ok: status < 400, status, json: async () => ds(content), text: async () => JSON.stringify(ds(content)) })) as any;
+function mockFetch(response: any, status = 200) {
+  globalThis.fetch = (async () => ({ ok: status < 400, status, json: async () => response, text: async () => JSON.stringify(response) })) as any;
 }
 
 describe("DeepseekLineupGenerator", () => {
@@ -30,15 +28,15 @@ describe("DeepseekLineupGenerator", () => {
 
   // TC-LLM-ADAPTER-002
   it("rejects non-json lineup output", async () => {
-    globalThis.fetch = (async () => ({ ok: true, status: 200, json: async () => { throw new Error("invalid json"); }, text: async () => "not json" })) as any;
+    globalThis.fetch = (async () => ({ ok: true, status: 200, text: async () => "not json" })) as any;
     const client = new DeepseekClient("sk-test", 5000);
     const gen = new DeepseekLineupGenerator(client);
-    await expect(gen.generate({ topic: "Test", expertCount: 2 })).rejects.toThrow(/JSON|模型调用失败/);
+    await expect(gen.generate({ topic: "Test", expertCount: 2 })).rejects.toThrow("JSON");
   });
 
   // TC-LLM-ADAPTER-003
   it("validates schema before returning result", async () => {
-    mockFetch({ host: { name: "H" }, experts: [] }); // missing fields, expert count mismatch
+    mockFetch({ host: { name: "H" }, experts: [] }); // missing fields
     const client = new DeepseekClient("sk-test", 5000);
     const gen = new DeepseekLineupGenerator(client);
     await expect(gen.generate({ topic: "Test", expertCount: 2 })).rejects.toThrow("Schema");
