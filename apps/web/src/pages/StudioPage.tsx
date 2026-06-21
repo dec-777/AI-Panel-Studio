@@ -6,7 +6,7 @@ import { InsightPanel } from "../components/InsightPanel.js";
 import { SummaryCard } from "../components/SummaryCard.js";
 import { ErrorBanner } from "../components/ErrorBanner.js";
 import { useDiscussionEvents } from "../hooks/useDiscussionEvents.js";
-import { initialStudioState, studioReducer, StudioState } from "../state/studioReducer.js";
+import { initialStudioState, studioReducer } from "../state/studioReducer.js";
 
 interface Props { discussionId: string; onBack: () => void; }
 
@@ -17,13 +17,11 @@ export function StudioPage({ discussionId, onBack }: Props) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  // Load initial data
   useEffect(() => {
     fetchDiscussionDetail(discussionId).then(data => {
       setTopic(data.discussion.topic);
       setDiscStatus(data.discussion.status);
       dispatch({ type: "discussion_started", payload: {} });
-      // 不可变加载参与者（去重），防止 StrictMode 双重挂载
       dispatch({ type: "participants_loaded", payload: data.participants || [] });
       data.messages?.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
@@ -33,6 +31,8 @@ export function StudioPage({ discussionId, onBack }: Props) {
 
   const handleEvent = useCallback((event: any) => {
     dispatch(event);
+    // 收到总结即视为已结束
+    if (event.type === "discussion_summary") setDiscStatus("ended");
     if (event.type === "discussion_ended") setDiscStatus("ended");
     if (event.type === "error") setError(event.payload?.message || "SSE 错误");
   }, []);
@@ -67,9 +67,15 @@ export function StudioPage({ discussionId, onBack }: Props) {
         <div style={{ width: 220, borderRight: "1px solid #ddd", overflowY: "auto", padding: 8 }}>
           <ParticipantStatusPanel participants={state.participants.length > 0 ? state.participants : []} />
         </div>
-        <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
-          <TranscriptPanel messages={state.messages} />
-          {state.status === "ended" && state.summary && <SummaryCard summary={state.summary} />}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, padding: 8 }}>
+          <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+            <TranscriptPanel messages={state.messages} />
+          </div>
+          {state.summary && (
+            <div style={{ flexShrink: 0 }}>
+              <SummaryCard summary={state.summary} />
+            </div>
+          )}
         </div>
         <div style={{ width: 260, borderLeft: "1px solid #ddd", overflowY: "auto", padding: 8 }}>
           <InsightPanel insights={state.insights} />
