@@ -64,20 +64,51 @@ export class DiscussionController {
       const result = await uc.execute(req.params.id);
       sseManager.publish(req.params.id, { type: "discussion_started", payload: result });
 
-      // 自动运行 opening turn，生成主持人开场
+      // 先返回 200，后续在后台推进讨论
+      res.json(result);
+
+      // 后台异步推进讨论
+      const discussionId = req.params.id;
       const { RunDiscussionTurnUseCase } = await import("../../../application/discussion/use_cases/run_discussion_turn_use_case.js");
       const { FakeSpeechGenerator } = await import("../../../application/discussion/ports/speech_generator_port.js");
+      const { FakeOrchestratorDecision } = await import("../../../application/discussion/ports/orchestrator_decision_port.js");
+      const { SpeakerSelectionPolicy } = await import("../../../domain/discussion/services/speaker_selection_policy.js");
       const ig2 = new DeterministicIdGenerator("msg");
-      const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), eventPub, c, ig2);
+      const speechGen = new FakeSpeechGenerator();
+      const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, ig2);
+
+      // Step 1: 主持人开场
       const opening = await turnUC.executeOpening();
       if (opening.message) {
-        sseManager.publish(req.params.id, { type: "message_created", payload: { message: opening.message } });
+        sseManager.publish(discussionId, { type: "message_created", payload: { message: opening.message } });
       }
 
-      res.json(result);
+      // Step 2: 专家轮流发言（demo：3-5 轮）
+      const experts = await partRepo.findByDiscussionId(discussionId);
+      const expertIds = experts.filter((p: any) => p.role === "expert").map((p: any) => p.id);
+      const policy = new SpeakerSelectionPolicy();
+
+      for (let turn = 0; turn < 5; turn++) {
+        // 选择下一位专家（简单轮转 + policy 约束）
+        const candidateId = expertIds[turn % expertIds.length];
+        const decision = new FakeOrchestratorDecision({
+          nextSpeakerId: candidateId,
+          action: "expert_reply",
+          reasonPublic: `第 ${turn + 1} 轮发言`,
+          shouldEnd: false,
+        });
+
+        const expertUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, new DeterministicIdGenerator(`et${turn}`), decision, policy);
+        const result = await expertUC.executeExpertTurn();
+        if (result.message) {
+          sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
+        }
+        // 每轮间隔 800ms，让前端有时间渲染
+        await new Promise(r => setTimeout(r, 800));
+      }
     } catch (e: any) {
       if (e.message?.includes("不存在")) return res.status(404).json({ error: e.message });
-      res.status(400).json({ error: e.message });
+      if (!res.headersSent) res.status(400).json({ error: e.message });
     }
   }
   async events(req: Request, res: Response) {
