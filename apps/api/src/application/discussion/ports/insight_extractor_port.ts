@@ -79,44 +79,23 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const pf = (s: string) => anchor ? `【${anchor}】${s}` : s;
 
     if (this.has(recent, ["取代", "替代", "效率", "交付", "生产力", "加速器"])) {
-      const w = this.first(recent, ["效率", "交付", "生产力", "加速器"]);
-      if (callN % 3 === 0)
-        c.push(pf(`多位专家从实际项目出发，一致认同 AI 带来的${w}提升是真实的，这已经改变了开发团队的日常运作`));
-      else if (callN % 3 === 1)
-        c.push(pf(`围绕 AI 对岗位的影响，各方趋于认同讨论焦点已从是否影响转向如何适应和利用`));
-      else
-        c.push(pf(`专家们普遍认可：AI 工具提高了${w}，而真正的挑战在于重新定义程序员的角色和技能要求`));
+      c.push(pf("各方认同 AI 带来的效率提升是真实的，焦点已从是否影响转向如何适应"));
     }
     if (this.has(recent, ["协作", "审查", "提问", "AI 协作"])) {
-      const w = this.first(recent, ["协作", "审查", "提问"]);
-      if (callN % 2 === 0)
-        c.push(pf(`各方一致认为人机${w}能力正在取代纯编码能力，成为程序员新的核心竞争力`));
-      else
-        c.push(pf(`讨论中一个共识逐渐清晰：未来的程序员不是和 AI 竞争，而是与 AI ${w}`));
+      c.push(pf("人机协作能力正取代纯编码能力，成为程序员新的核心竞争力"));
     }
-    if (c.length === 0) c.push(pf("各方认同 AI 正在重塑编程行业，但对影响的程度和速度判断不一"));
+    if (c.length === 0) c.push(pf("各方认同 AI 正在重塑编程行业"));
 
     if (this.has(recent, ["担心", "风险", "挑战", "阵痛", "掉队", "痛苦"])) {
-      const w = this.first(recent, ["担心", "风险", "挑战", "阵痛", "掉队", "痛苦"]);
-      if (this.has(recent, ["机会", "创造", "增长", "扩招", "正和"])) {
-        d.push(pf(`关于 AI 的${w}，乐观派和谨慎派形成鲜明对比：前者看到新机遇，后者强调转型代价`));
-      } else {
-        d.push(pf(`技术乐观派和保守派在${w}问题上存在根本分歧，短期内难以弥合`));
-      }
+      d.push(pf("乐观派与谨慎派在 AI 风险问题上存在根本分歧——前者看到机遇，后者强调代价"));
     }
     if (this.has(recent, ["教育", "学习", "培养", "技能树", "课程"])) {
-      const w = this.first(recent, ["教育", "学习", "培养", "技能"]);
-      d.push(pf(`在${w}改革的路径上存在不同主张：有人强调学校教育转型，有人更看重企业在职培训`));
+      d.push(pf("教育改革路径存在分歧：学校转型 vs 企业在职培训"));
     }
     if (this.has(recent, ["取代", "替代", "工具", "替代者"])) {
-      if (callN % 3 === 0)
-        d.push(pf(`关于 AI 是工具还是替代者的定性之争贯穿讨论：不同出发点导致截然不同的预判`));
-      else if (callN % 3 === 1)
-        d.push(pf(`在岗位定义和需求预测上专家们各持己见，核心分歧在于对初级程序员未来角色的不同想象`));
-      else
-        d.push(pf(`当前发言反映出对 AI 影响时间线的不同判断：短期阵痛 vs 长期红利，双方都有数据支撑`));
+      d.push(pf("AI 是工具还是替代者——不同出发点导致截然不同的预判"));
     }
-    if (d.length === 0) d.push(pf("各方在具体影响程度和时间线上尚未达成一致，观点呈现多样化"));
+    if (d.length === 0) d.push(pf("各方在影响程度和时间线上观点多样化"));
 
     return { consensus: c, disagreements: d };
   }
@@ -130,28 +109,26 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const pf = (s: string) => anchor ? `【${anchor}】${s}` : s;
 
     if (this.has(recent, ["混合", "平衡"])) {
-      c.push(pf("全远程和全办公室都不是最优解——混合办公模式获得最广泛认同"));
+      c.push(pf("混合办公模式获得最广泛认同——全远程和全办公室都不是最优解"));
     }
     if (this.has(recent, ["制度", "章程", "规范", "OKR"])) {
-      const w = this.first(recent, ["制度", "章程", "规范", "OKR"]);
-      c.push(pf(`各方认可远程办公的成功离不开配套${w}支撑，好的${w}比好的工具更重要`));
+      c.push(pf("远程办公的成功离不开配套制度支撑，好的制度比好的工具更重要"));
     }
     if (this.has(recent, ["人才", "招聘", "全球"])) {
-      c.push(pf("远程办公释放了人才的地理限制，这一点获得了各方一致认可"));
+      c.push(pf("远程办公释放了人才的地理限制，获得各方一致认可"));
     }
-    if (c.length === 0) c.push(pf("各方认同远程办公是重要趋势，但实施路径存在分歧"));
+    if (c.length === 0) c.push(pf("各方认同远程办公是重要趋势"));
 
     if (this.has(recent, ["文化", "凝聚力", "隐性知识", "偶然"])) {
-      d.push(pf("团队文化和隐性知识传递成为远程支持者与办公室派之间的核心战场"));
+      d.push(pf("团队文化和隐性知识传递是远程派与办公室派的核心战场"));
     }
     if (this.has(recent, ["家庭", "通勤", "孩子", "生活品质"])) {
-      const w = this.first(recent, ["家庭", "通勤", "生活品质"]);
-      d.push(pf(`个人${w}的改善与企业效率的考量之间存在张力，双方各有真实案例支撑`));
+      d.push(pf("个人生活改善与企业效率考量之间存在张力，双方各有案例支撑"));
     }
     if (callN % 2 === 0 && this.has(recent, ["效率", "速度", "交付"])) {
-      d.push(pf("效率数据的解读方式决定了立场：同样的数字，远程派和办公室派得出相反的结论"));
+      d.push(pf("效率数据的解读方式决定立场——同样数字得出相反结论"));
     }
-    if (d.length === 0) d.push(pf("远程比例和混合模式的具体设计是当前讨论的主要分歧点"));
+    if (d.length === 0) d.push(pf("远程比例和混合模式的具体设计是当前主要分歧"));
 
     return { consensus: c, disagreements: d };
   }
@@ -165,24 +142,23 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const pf = (s: string) => anchor ? `【${anchor}】${s}` : s;
 
     if (this.has(recent, ["法律", "法规", "立法", "法案"]) && this.has(recent, ["保险", "赔偿"])) {
-      c.push(pf("建立法律框架与保险机制的双层结构，成为跨越立场的核心共识"));
+      c.push(pf("法律框架与保险机制双层结构成为跨越立场的核心共识"));
     }
     if (this.has(recent, ["第三方", "独立", "裁定"])) {
       c.push(pf("独立第三方裁定机构获得最广泛支持——各方都不希望车企自判自裁"));
     }
     if (this.has(recent, ["数据", "黑匣子", "记录", "标准"])) {
-      c.push(pf("数据标准化记录被视为责任判定的技术基础，这一点没有争议"));
+      c.push(pf("数据标准化记录被视为责任判定的技术基础，没有争议"));
     }
-    if (c.length === 0) c.push(pf("各方认同需要为自动驾驶建立全新的责任框架"));
+    if (c.length === 0) c.push(pf("各方认同需要为自动驾驶建立全新责任框架"));
 
     if (this.has(recent, ["伦理", "道德", "选择"])) {
-      d.push(pf("伦理框架的优先级别是核心分歧：是技术商用前立法，还是边实践边迭代？"));
+      d.push(pf("伦理框架的优先级别是核心分歧：商用前立法还是边实践边迭代"));
     }
     if (this.has(recent, ["责任", "安全", "事故"])) {
-      const w = this.first(recent, ["责任", "安全", "事故"]);
-      d.push(pf(`在${w}分配的具体方案上，渐进责任模型和按等级分配模型各有支持者`));
+      d.push(pf("责任分配方案上，渐进责任模型和按等级分配模型各有支持者"));
     }
-    if (d.length === 0) d.push(pf("制造商、车主、算法开发者之间的责任切分比例仍是悬而未决的难题"));
+    if (d.length === 0) d.push(pf("制造商、车主、算法开发者之间的责任切分仍是悬而未决的难题"));
 
     return { consensus: c, disagreements: d };
   }
@@ -196,23 +172,23 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const pf = (s: string) => anchor ? `【${anchor}】${s}` : s;
 
     if (this.has(recent, ["数据", "研究", "追踪", "统计"])) {
-      c.push(pf("基于研究数据，长时间社媒使用与青少年心理健康风险之间存在显著关联"));
+      c.push(pf("长时间社媒使用与青少年心理健康风险存在显著关联"));
     }
     if (this.has(recent, ["平台", "学校", "教育"]) && this.has(recent, ["教育", "素养", "课程"])) {
-      c.push(pf("平台、学校、家庭三方协作的思路越来越成为共识方向"));
+      c.push(pf("平台、学校、家庭三方协作正成为共识方向"));
     }
     if (this.has(recent, ["教育", "素养", "课程"])) {
-      c.push(pf("从被动保护转向主动赋能——数字素养教育被多方视为长远治本之策"));
+      c.push(pf("数字素养教育被多方视为长远治本之策——从被动保护转向主动赋能"));
     }
     if (c.length === 0) c.push(pf("各方同意社媒对青少年的影响需要认真对待"));
 
     if (this.has(recent, ["保护", "限制", "平台"])) {
-      d.push(pf("强保护还是强赋能？堵和疏两种策略各有拥趸，短期内难以调和"));
+      d.push(pf("堵和疏两种策略各有拥趸——强保护还是强赋能短期内难以调和"));
     }
     if (this.has(recent, ["神经", "脑", "多巴胺", "前额叶", "成瘾"]) || this.has(recent, ["算法", "推荐"])) {
-      d.push(pf("关于社媒成瘾机制的讨论暴露出根本分歧：技术手段能否真正对抗神经层面的设计？"));
+      d.push(pf("技术手段能否对抗神经层面的成瘾设计——这是核心分歧"));
     }
-    if (d.length === 0) d.push(pf("保护的边界在哪里——限制到什么程度算保护而非过度干预——各方存在分歧"));
+    if (d.length === 0) d.push(pf("保护的边界在哪里——各方对限制到什么程度存在分歧"));
 
     return { consensus: c, disagreements: d };
   }
@@ -226,27 +202,26 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const pf = (s: string) => anchor ? `【${anchor}】${s}` : s;
 
     if (this.has(recent, ["互补", "组合", "搭配", "基荷"])) {
-      c.push(pf("核电与可再生能源是互补品而非竞争对手——这一判断获得最广泛认同"));
+      c.push(pf("核电与可再生能源是互补品而非竞争对手——获得最广泛认同"));
     }
     if (this.has(recent, ["发展中国家", "全球", "印度", "尼日利亚", "一国一策"])) {
       c.push(pf("能源转型需要一国一策，发展中国家尤其需要核能选项"));
     }
     if (this.has(recent, ["气候", "碳排放", "碳"])) {
-      c.push(pf("在气候危机的紧迫性面前，各方认同所有可行的清洁能源方案都应上阵"));
+      c.push(pf("气候危机面前，各方认同所有清洁能源方案都应上阵"));
     }
     if (c.length === 0) c.push(pf("各方同意核能在未来能源结构中有一席之地"));
 
     if (this.has(recent, ["安全", "事故", "废料", "核扩散"])) {
-      d.push(pf("安全与废料问题是核能支持派和反对派之间最持久的战场"));
+      d.push(pf("安全与废料是核能支持派和反对派之间最持久的战场"));
     }
     if (this.has(recent, ["成本", "度电", "经济"])) {
-      const w = this.first(recent, ["成本", "度电", "经济"]);
-      d.push(pf(`${w}之争反映出两种不同的能源哲学：全生命周期视角 vs 建设速度视角`));
+      d.push(pf("成本之争反映两种能源哲学：全生命周期视角 vs 建设速度视角"));
     }
     if (this.has(recent, ["聚变"])) {
-      d.push(pf("核聚变前景引发期待但商业化时间表的巨大差异导致了不同的路径判断"));
+      d.push(pf("核聚变前景引发期待，但商业化时间表的差异导致不同路径判断"));
     }
-    if (d.length === 0) d.push(pf("核能在未来能源结构中的占比应是多大，专家判断差异显著"));
+    if (d.length === 0) d.push(pf("核能占比应多大，专家判断差异显著"));
 
     return { consensus: c, disagreements: d };
   }
