@@ -23,14 +23,8 @@ export function StudioPage({ discussionId, onBack }: Props) {
       setTopic(data.discussion.topic);
       setDiscStatus(data.discussion.status);
       dispatch({ type: "discussion_started", payload: {} });
-      // Seed initial state（使用 Set 去重，防止 StrictMode 双重加载）
-      const seenPIds = new Set(state.participants.map((p: any) => p.id));
-      data.participants?.forEach((p: any) => {
-        if (!seenPIds.has(p.id)) {
-          state.participants.push(p);
-          seenPIds.add(p.id);
-        }
-      });
+      // 不可变加载参与者（去重），防止 StrictMode 双重挂载
+      dispatch({ type: "participants_loaded", payload: data.participants || [] });
       data.messages?.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
       setLoading(false);

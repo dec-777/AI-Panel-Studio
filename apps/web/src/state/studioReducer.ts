@@ -40,6 +40,12 @@ export function studioReducer(state: StudioState, event: { type: string; payload
     case "discussion_started": {
       return { ...state, status: "running" };
     }
+    case "participants_loaded": {
+      // 不可变替换，去重
+      const existing = state.participants;
+      const newP = event.payload.filter((p: any) => !existing.some((e: any) => e.id === p.id));
+      return { ...state, participants: [...existing, ...newP] };
+    }
     default:
       return state;
   }
