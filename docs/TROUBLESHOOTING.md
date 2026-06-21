@@ -317,3 +317,72 @@ for (let turn = 0; turn < 5; turn++) {
 
 ```
 点击加入观察 → 1s → 主持人开场 → 1s → 专家1 → 1s → 专家2 → ...
+
+---
+
+## 9. 嘉宾状态不实时更新（始终显示"待机"）
+
+### 报错时间
+
+2026-06-21
+
+### 现象
+
+专家发言时，左侧嘉宾状态小窗始终显示"待机"，不会变为"准备中"或"发言中"。
+
+### 原因
+
+**两层问题：**
+
+**① 后端 SSE 推送缺失**：Controller `start()` 中的 `executeExpertTurn()` 内部通过 `FakeEventPublisher` 发布 `agent_status_update`，但 `FakeEventPublisher` 只存数组，不推 SSE。Controller 只手动推送了 `message_created`，没有推送 `agent_status_update`。
+
+**② 前端状态变异**：`StudioPage` 用 `state.participants.push(p)` 直接变异 reducer 状态数组，React 无法检测变化。后续 SSE 事件通过 `dispatch` → reducer 创建新 state 时，`state.participants.map()` 正确更新了对象，但因为 React 未感知到 participants 数组本身的引用变化，组件不重渲染。
+
+### 数据流
+
+```
+executeExpertTurn()
+  → _publishEvent("agent_status_update") → FakeEventPublisher.publish() → 仅存数组 ❌
+  → 不经过 sseManager.publish() → SSE 客户端收不到状态事件
+```
+
+```
+StudioPage 初始加载
+  → state.participants.push(p) → 变异原数组 ❌
+  → React 不触发重渲染
+  → SSE agent_status_update → reducer map → 新对象 → 但组件已陈旧
+```
+
+### 修复
+
+**① 后端**：Controller 循环中手动通过 `sseManager.publish()` 推送 `agent_status_update`：
+
+```ts
+// 发言前：准备中
+sseManager.publish(discussionId, { type: "agent_status_update", 
+  payload: { participantId: candidateId, status: "preparing" } });
+// 发言后：恢复待机  
+sseManager.publish(discussionId, { type: "agent_status_update",
+  payload: { participantId: candidateId, status: "idle" } });
+```
+
+**② 前端**：改用 `dispatch` 不可变方式加载参与者：
+
+```ts
+// 修复前 — 直接变异
+state.participants.push(p);
+
+// 修复后 — 不可变 dispatch
+dispatch({ type: "participants_loaded", payload: data.participants || [] });
+
+// reducer
+case "participants_loaded":
+  return { ...state, participants: [...existing, ...filteredNew] };
+```
+
+### 修复 Commit
+
+```
+fix: push agent_status_update via SSE for real-time participant status
+fix: use immutable dispatch for participant loading to fix real-time status updates
+```
