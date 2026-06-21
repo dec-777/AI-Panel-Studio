@@ -125,17 +125,25 @@ const TOPIC_POINTS: Record<string, Record<string, string[]>> = {
   },
 };
 
-// 引用前人的连接词
-const REF_PHRASES = [
-  "刚才{name}提到的观点很有启发性，",
-  "针对{name}的发言我想回应一下：",
-  "{name}说的有道理，不过我想从另一个角度补充——",
-  "我和{name}的看法不太一样，",
+// 引用前人的连接词 — 按模式分类
+const AGREE_PREFIXES = [
+  "刚才{name}提到的观点很有启发性，我想进一步补充：",
+  "我很认同{name}的判断，在此基础上我想强调——",
+  "{name}说得非常好，这恰好印证了我一直以来的看法：",
+];
+const DISAGREE_PREFIXES = [
+  "恕我不能完全同意{name}的观点。",
+  "我和{name}的看法不太一样。",
+  "{name}的分析有一定道理，但我认为忽略了一个关键维度：",
+];
+const SUPPLEMENT_PREFIXES = [
   "顺着{name}的思路往下想，",
+  "{name}提出了一个很好的切入点，不过我想把讨论拉回到更宏观的层面：",
+  "针对{name}的发言，我想从另一个角度补充一下：",
 ];
 
 export class FakeSpeechGenerator implements SpeechGeneratorPort {
-  private usedGlobal = new Set<string>();
+  private expertUsed = new Map<string, Set<number>>();
   private ctx: SpeechContext = new SpeechContext();
 
   setContext(ctx: SpeechContext): void {
@@ -158,25 +166,42 @@ export class FakeSpeechGenerator implements SpeechGeneratorPort {
     const { expertName, stance, topic } = input;
     const previousSpeakers = this.ctx.previousSpeakers ?? [];
     const turnNumber = this.ctx.turnNumber ?? 0;
+
+    // ── 1. 找到当前专家的立场分类 ──
     const topicPoints = TOPIC_POINTS[topic] ?? {};
-    const stanceKey = Object.keys(topicPoints).find(k => stance.includes(k) || k.includes(stance)) ?? Object.keys(topicPoints)[0];
-    const points = topicPoints[stanceKey] ?? topicPoints[Object.keys(topicPoints)[0]] ?? ["这是一个需要从多维度思考的复杂问题。"];
+    const catKeys = Object.keys(topicPoints);
+    const stanceKey = catKeys.find(k => stance.includes(k) || k.includes(stance)) ?? catKeys[0];
+    let myPoints = topicPoints[stanceKey] ?? topicPoints[catKeys[0]];
+    if (!myPoints || myPoints.length === 0) myPoints = [`关于"${topic}"，作为${stance}立场，我认为这是一个需要从多维度思考的复杂问题。`];
 
-    // 全局去重：不重复使用已说过的话
-    const available = points.filter(p => !this.usedGlobal.has(p));
-    if (available.length === 0) { this.usedGlobal.clear(); return points[Math.floor(Math.random() * points.length)]; }
-
+    // ── 2. 每个专家独立跟踪已用发言，不重复 ──
+    const expertId = `${expertName}:${stanceKey}`;
+    if (!this.expertUsed.has(expertId)) this.expertUsed.set(expertId, new Set());
+    const usedSet = this.expertUsed.get(expertId)!;
+    let available = myPoints.filter((_, i) => !usedSet.has(i));
+    if (available.length === 0) { usedSet.clear(); available = [...myPoints]; }
     const point = available[Math.floor(Math.random() * available.length)];
-    this.usedGlobal.add(point);
+    const actualIdx = myPoints.indexOf(point);
+    usedSet.add(actualIdx);
+    let content = point;
 
-    // 如果前面有人发言，50% 概率引用前一位
-    let prefix = "";
-    if (previousSpeakers.length > 0 && Math.random() < 0.5) {
-      const prev = previousSpeakers[previousSpeakers.length - 1];
-      const ref = REF_PHRASES[Math.floor(Math.random() * REF_PHRASES.length)];
-      prefix = ref.replace(/\{name\}/g, prev.name);
+    // ── 3. 上下文引用：根据前一位发言者的立场选择模式 ──
+    const prev = previousSpeakers[previousSpeakers.length - 1];
+    if (prev && turnNumber >= 2) {
+      const prevKey = catKeys.find(k => prev.stance.includes(k) || k.includes(prev.stance)) ?? catKeys[0];
+      let prefixes: string[];
+      if (prevKey === stanceKey) {
+        prefixes = AGREE_PREFIXES;                          // 同立场 → 同意+补充
+      } else if (turnNumber >= 8) {
+        prefixes = DISAGREE_PREFIXES;                       // 辩论阶段不同立场 → 反驳
+      } else {
+        prefixes = SUPPLEMENT_PREFIXES;                     // 早期不同立场 → 补充新角度
+      }
+      const ref = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const prefix = ref.replace(/\{name\}/g, prev.name);
+      content = `${prefix}${content}`;
     }
 
-    return `${prefix}${point}`;
+    return content;
   }
 }
