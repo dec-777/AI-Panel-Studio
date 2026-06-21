@@ -32,14 +32,18 @@ export function DiscussionList({ onJoin, onCreateNew, joining }: Props) {
       </div>
       {discussions.length === 0 && <p>暂无进行中的讨论</p>}
       {discussions.map((d: any) => (
-        <div key={d.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 8 }}>
-          {d.id.startsWith("seed-") && <span style={{ background: "#F59E0B", color: "#fff", padding: "1px 6px", borderRadius: 4, fontSize: 11, marginRight: 6, fontWeight: 600 }}>DEMO</span>}
-          <strong>{d.topic}</strong>
-          <span style={{ marginLeft: 12, color: d.status === "running" ? "green" : "gray" }}>
-            [{d.status}] {d.messageCount ?? 0} 条发言
-          </span>
-          <button onClick={() => onJoin(d.id)} style={btnSm}>加入观察</button>
-          <button onClick={() => handleDelete(d.id)} style={{ ...btnSm, background: "#DC2626", marginLeft: 6 }}>删除</button>
+        <div key={d.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {d.id.startsWith("seed-") && <span style={{ background: "#F59E0B", color: "#fff", padding: "1px 6px", borderRadius: 4, fontSize: 11, marginRight: 6, fontWeight: 600 }}>DEMO</span>}
+            <strong>{d.topic}</strong>
+            <span style={{ marginLeft: 12, color: d.status === "running" ? "green" : "gray" }}>
+              [{d.status}] {d.messageCount ?? 0} 条发言
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexShrink: 0, marginLeft: 12 }}>
+            <button onClick={() => onJoin(d.id)} style={btnSm}>加入观察</button>
+            <button onClick={() => handleDelete(d.id)} style={{ ...btnSm, background: "#DC2626" }}>删除</button>
+          </div>
         </div>
       ))}
     </div>
