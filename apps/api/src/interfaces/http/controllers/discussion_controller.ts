@@ -91,7 +91,7 @@ export class DiscussionController {
       const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, ig2);
 
       // Step 1: 主持人开场
-      const opening = await turnUC.executeOpening();
+      const opening = await turnUC.executeOpening(discussionId);
       if (opening.message) {
         sseManager.publish(discussionId, { type: "message_created", payload: { message: opening.message } });
       }
@@ -102,7 +102,6 @@ export class DiscussionController {
       const policy = new SpeakerSelectionPolicy();
 
       for (let turn = 0; turn < 5; turn++) {
-        // 选择下一位专家（简单轮转 + policy 约束）
         const candidateId = expertIds[turn % expertIds.length];
         const decision = new FakeOrchestratorDecision({
           nextSpeakerId: candidateId,
@@ -112,7 +111,7 @@ export class DiscussionController {
         });
 
         const expertUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, new DeterministicIdGenerator(`et${turn}`), decision, policy);
-        const result = await expertUC.executeExpertTurn();
+        const result = await expertUC.executeExpertTurn(discussionId);
         if (result.message) {
           sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
         }

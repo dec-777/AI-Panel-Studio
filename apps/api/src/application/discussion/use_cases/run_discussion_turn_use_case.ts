@@ -28,11 +28,11 @@ export class RunDiscussionTurnUseCase {
     private readonly speakerPolicy: SpeakerSelectionPolicy = new SpeakerSelectionPolicy(),
   ) {}
 
-  async executeOpening(): Promise<{ message: Message | null; shouldContinue: boolean }> {
-    const running = await this._findRunningDiscussion(DiscussionPhase.opening);
-    if (!running) return { message: null, shouldContinue: false };
+  async executeOpening(discussionId: string): Promise<{ message: Message | null; shouldContinue: boolean }> {
+    const running = await this.discussionRepo.findById(discussionId);
+    if (!running || running.status !== "running") return { message: null, shouldContinue: false };
 
-    const participants = await this.participantRepo.findByDiscussionId(running.id);
+    const participants = await this.participantRepo.findByDiscussionId(discussionId);
     const host = participants.find(p => p.role === ParticipantRole.host);
     if (!host) return { message: null, shouldContinue: false };
 
@@ -50,12 +50,11 @@ export class RunDiscussionTurnUseCase {
     return { message: msg, shouldContinue: true };
   }
 
-  async executeExpertTurn(): Promise<{ message: Message | null; shouldContinue: boolean }> {
-    const running = await this._findRunningDiscussion(DiscussionPhase.exploration)
-      ?? await this._findRunningDiscussion(DiscussionPhase.debate);
-    if (!running || !this.orchestratorDecision) return { message: null, shouldContinue: false };
+  async executeExpertTurn(discussionId: string): Promise<{ message: Message | null; shouldContinue: boolean }> {
+    const running = await this.discussionRepo.findById(discussionId);
+    if (!running || running.status !== "running" || !this.orchestratorDecision) return { message: null, shouldContinue: false };
 
-    const participants = await this.participantRepo.findByDiscussionId(running.id);
+    const participants = await this.participantRepo.findByDiscussionId(discussionId);
     const experts = participants.filter(p => p.role === ParticipantRole.expert);
     const recentMessages = await this.messageRepo.findByDiscussionId(running.id);
     const recentExpertIds = recentMessages

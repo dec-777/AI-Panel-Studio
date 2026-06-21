@@ -37,11 +37,11 @@ async function setupOpeningDiscussion() {
 describe("RunDiscussionTurnUseCase — opening", () => {
   // TC-UC-RUN-OPENING-01
   it("generates host opening message when phase is opening", async () => {
-    const { discRepo, partRepo } = await setupOpeningDiscussion();
+    const { discRepo, partRepo, ds } = await setupOpeningDiscussion();
     const msgRepo = new InMemoryMessageRepository();
     const pub = new FakeEventPublisher();
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), pub, c, ig("msg"));
-    const result = await uc.executeOpening();
+    const result = await uc.executeOpening(ds.id);
     expect(result.message).toBeDefined();
     expect(result.message!.speakerRole).toBe(ParticipantRole.host);
   });
@@ -51,7 +51,7 @@ describe("RunDiscussionTurnUseCase — opening", () => {
     const { discRepo, partRepo, ds } = await setupOpeningDiscussion();
     const msgRepo = new InMemoryMessageRepository();
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), new FakeEventPublisher(), c, ig("msg"));
-    await uc.executeOpening();
+    await uc.executeOpening(ds.id);
     const msgs = await msgRepo.findByDiscussionId(ds.id);
     expect(msgs).toHaveLength(1);
     expect(msgs[0].discussionId).toBe(ds.id);
@@ -59,10 +59,10 @@ describe("RunDiscussionTurnUseCase — opening", () => {
 
   // TC-UC-RUN-OPENING-03
   it("publishes message_created event", async () => {
-    const { discRepo, partRepo } = await setupOpeningDiscussion();
+    const { discRepo, partRepo, ds } = await setupOpeningDiscussion();
     const pub = new FakeEventPublisher();
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, new InMemoryMessageRepository(), new FakeSpeechGenerator(), pub, c, ig("msg"));
-    await uc.executeOpening();
+    await uc.executeOpening(ds.id);
     expect(pub.publishedEvents).toHaveLength(1);
     expect(pub.publishedEvents[0].type).toBe("message_created");
   });
@@ -71,7 +71,7 @@ describe("RunDiscussionTurnUseCase — opening", () => {
   it("increments messageCount", async () => {
     const { discRepo, partRepo, ds } = await setupOpeningDiscussion();
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, new InMemoryMessageRepository(), new FakeSpeechGenerator(), new FakeEventPublisher(), c, ig("msg"));
-    await uc.executeOpening();
+    await uc.executeOpening(ds.id);
     const updated = await discRepo.findById(ds.id);
     expect(updated!.messageCount).toBe(1);
   });
@@ -98,30 +98,30 @@ describe("RunDiscussionTurnUseCase — expert", () => {
     const { discRepo, partRepo, msgRepo, ds, e1 } = await setupExpertDiscussion();
     const decision = new FakeOrchestratorDecision({ nextSpeakerId: e1.id, action: "expert_reply", reasonPublic: "relevant", shouldEnd: false });
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), new FakeEventPublisher(), c, ig("msg"), decision, new SpeakerSelectionPolicy());
-    const result = await uc.executeExpertTurn();
+    const result = await uc.executeExpertTurn(ds.id);
     expect(result.message).toBeDefined();
     expect(result.message!.speakerRole).toBe(ParticipantRole.expert);
   });
 
   // TC-UC-RUN-EXPERT-02
   it("rejects invalid nextSpeakerId and uses fallback", async () => {
-    const { discRepo, partRepo, msgRepo, e2 } = await setupExpertDiscussion();
+    const { discRepo, partRepo, msgRepo, ds, e2 } = await setupExpertDiscussion();
     // Decision picks e2, but FakeOrchestratorDecision can also fail
     // Simulate fallback: use a policy that rejects the decision
     const decision = new FakeOrchestratorDecision({ nextSpeakerId: "unknown_id", action: "expert_reply", reasonPublic: "?", shouldEnd: false });
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), new FakeEventPublisher(), c, ig("msg"), decision, new SpeakerSelectionPolicy());
-    const result = await uc.executeExpertTurn();
+    const result = await uc.executeExpertTurn(ds.id);
     // Fallback: should not produce a message when speaker is unknown
     expect(result.message).toBeNull();
   });
 
   // TC-UC-RUN-EXPERT-03
   it("publishes status events", async () => {
-    const { discRepo, partRepo, msgRepo, e1 } = await setupExpertDiscussion();
+    const { discRepo, partRepo, msgRepo, ds, e1 } = await setupExpertDiscussion();
     const pub = new FakeEventPublisher();
     const decision = new FakeOrchestratorDecision({ nextSpeakerId: e1.id, action: "expert_reply", reasonPublic: "ok", shouldEnd: false });
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), pub, c, ig("msg"), decision, new SpeakerSelectionPolicy());
-    await uc.executeExpertTurn();
+    await uc.executeExpertTurn(ds.id);
     const statusEvents = pub.publishedEvents.filter((e: any) => e.type === "agent_status_update");
     expect(statusEvents.length).toBeGreaterThanOrEqual(1);
   });
@@ -131,7 +131,7 @@ describe("RunDiscussionTurnUseCase — expert", () => {
     const { discRepo, partRepo, msgRepo, ds, e1 } = await setupExpertDiscussion();
     const decision = new FakeOrchestratorDecision({ nextSpeakerId: e1.id, action: "expert_reply", reasonPublic: "ok", shouldEnd: false });
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), new FakeEventPublisher(), c, ig("msg"), decision, new SpeakerSelectionPolicy());
-    const result = await uc.executeExpertTurn();
+    const result = await uc.executeExpertTurn(ds.id);
     expect(result.message).toBeDefined();
     const msgs = await msgRepo.findByDiscussionId(ds.id);
     expect(msgs).toHaveLength(1);
@@ -139,13 +139,13 @@ describe("RunDiscussionTurnUseCase — expert", () => {
 
   // TC-UC-RUN-EXPERT-06
   it("rejects same expert speaking three times", async () => {
-    const { discRepo, partRepo, msgRepo, e1 } = await setupExpertDiscussion();
+    const { discRepo, partRepo, msgRepo, ds, e1 } = await setupExpertDiscussion();
     // Add 2 recent messages from e1, then try to select e1 again
     await msgRepo.append({ id: "m1", discussionId: e1.discussionId, participantId: e1.id, speakerRole: ParticipantRole.expert, speakerName: e1.name, speakerTitle: e1.title, speakerProfession: e1.profession, color: e1.color, content: "Msg 1.", createdAt: frozen } as any);
     await msgRepo.append({ id: "m2", discussionId: e1.discussionId, participantId: e1.id, speakerRole: ParticipantRole.expert, speakerName: e1.name, speakerTitle: e1.title, speakerProfession: e1.profession, color: e1.color, content: "Msg 2.", createdAt: frozen } as any);
     const decision = new FakeOrchestratorDecision({ nextSpeakerId: e1.id, action: "expert_reply", reasonPublic: "again", shouldEnd: false });
     const uc = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), new FakeEventPublisher(), c, ig("msg"), decision, new SpeakerSelectionPolicy());
-    const result = await uc.executeExpertTurn();
+    const result = await uc.executeExpertTurn(ds.id);
     // Should be rejected by policy → no message
     expect(result.message).toBeNull();
   });
