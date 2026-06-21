@@ -157,6 +157,35 @@
 
 ---
 
+## 11. `.env` 未加载导致始终使用 Fake 模式
+
+**现象**：配置了 `DEEPSEEK_API_KEY` 和 `USE_FAKE_LLM=false`，但新建讨论的嘉宾阵容始终显示占位符（"专家1 / 领域专家 / 立场1"）。多次确认代码逻辑正确后问题依旧。
+
+**诊断过程**：
+1. 用户反复报告阵容未更新 → 确认 `getLineupGen()` 已改为 async + USE_FAKE_LLM 检查
+2. 检查 Controller → `await getLineupGen()` 已正确调用
+3. 检查 `.env` → API Key 和配置均正确写入
+4. 重启后端 → 问题依旧
+5. **关键发现**：搜索整个 `apps/api/src`，没有任何 `dotenv` import
+6. `process.env.USE_FAKE_LLM` 始终为 `undefined`（`.env` 从未被加载到 process.env）
+7. `undefined !== "false"` → `true` → 所有条件分支都进入 Fake 路径
+
+**人机交互过程**：
+- 用户第 1 次报告：阵容为占位符 → 排查 `getLineupGen`（发现硬编码 Fake，已修复）
+- 用户第 2 次报告：修复后仍为占位符 → 排查 DeepSeek Client 解析（发现 `res.text()` 问题，已修复）
+- 用户第 3 次报告：问题依旧 → 最终发现根因是 `.env` 从未被加载
+- 这个问题被前两次"假修复"掩盖了，因为每次修改后以为解决了，但实际上 `process.env` 始终为空
+
+**解决方案**：
+- 安装 `dotenv` 依赖：`pnpm add dotenv`
+- `main.ts` 首行添加：`import "dotenv/config"`
+- 复制 `.env` 到 `apps/api/`（pnpm filter 切换 cwd 到子包目录）
+- 强制杀掉占用端口的旧进程后重启
+
+**教训**：排查环境变量相关问题时，应首先确认 `.env` 是否被正确加载（搜索 `dotenv` 或打印 `process.env`），而非假设配置已生效去排查下游逻辑。
+
+---
+
 ## 总结
 
 | # | 问题 | 根因 | 解决方式 |
@@ -171,3 +200,4 @@
 | 8 | Controller 臃肿 | 业务逻辑混在接口层 | 提取 module + orchestrator |
 | 9 | 阵容用 Fake | getLineupGen 硬编码 Fake | 改为 async + USE_FAKE_LLM 检查 |
 | 10 | API 响应解析 | 返回 res.text() 原始 JSON | 解析 choices[0].message.content |
+| 11 | .env 未加载 | 项目缺少 dotenv，process.env 全空 | 安装 dotenv + import + 复制 .env 到子包 |
