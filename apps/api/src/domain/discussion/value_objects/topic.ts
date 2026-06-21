@@ -42,6 +42,12 @@ export class Topic {
 export class TopicValidationError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "TopicValidationError";
+    // name 设为不可枚举，与原生 Error 子类行为一致
+    Object.defineProperty(this, "name", {
+      value: "TopicValidationError",
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
   }
 }

@@ -9,22 +9,26 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { Topic } from "../../../../src/domain/discussion/value_objects/topic.js";
+import {
+  Topic,
+  TopicValidationError,
+} from "../../../../src/domain/discussion/value_objects/topic.js";
 
 // ---------- TC-VO-TOPIC-01 ----------
 
 describe("Topic", () => {
   describe("rejects empty topic", () => {
-    it("throws for empty string", () => {
-      expect(() => Topic.create("")).toThrow();
+    it("throws TopicValidationError for empty string", () => {
+      expect(() => Topic.create("")).toThrow(TopicValidationError);
+      expect(() => Topic.create("")).toThrow("请输入讨论话题");
     });
 
     it("throws for whitespace-only string", () => {
-      expect(() => Topic.create("   ")).toThrow();
+      expect(() => Topic.create("   ")).toThrow(TopicValidationError);
     });
 
     it("throws for string with only tabs and newlines", () => {
-      expect(() => Topic.create("\t\n  \t")).toThrow();
+      expect(() => Topic.create("\t\n  \t")).toThrow(TopicValidationError);
     });
   });
 
@@ -78,11 +82,28 @@ describe("Topic", () => {
 
     // ---------- immutability ----------
 
-    it("is immutable — two creates with same value produce independent objects", () => {
+    it("equals returns true for same value", () => {
       const a = Topic.create("AI 是否会取代初级程序员");
       const b = Topic.create("AI 是否会取代初级程序员");
+      expect(a.equals(b)).toBe(true);
+      // 对称性
+      expect(b.equals(a)).toBe(true);
+    });
+
+    it("equals returns false for different value", () => {
+      const a = Topic.create("AI");
+      const b = Topic.create("AI 是否会取代初级程序员");
+      expect(a.equals(b)).toBe(false);
+      expect(b.equals(a)).toBe(false);
+    });
+
+    it("equals reflects structural equality, not reference equality", () => {
+      const a = Topic.create("AI 是否会取代初级程序员");
+      const b = Topic.create("AI 是否会取代初级程序员");
+      // 两个独立创建的对象 via equals 相等
+      expect(a.equals(b)).toBe(true);
+      // 值对象：值相同即等价
       expect(a.value).toBe(b.value);
-      // 值对象：同值即等价
     });
   });
 });
