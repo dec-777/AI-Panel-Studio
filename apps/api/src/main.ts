@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { createDiscussionRoutes } from "./interfaces/http/routes/discussion_routes.js";
