@@ -63,11 +63,19 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     await new Promise(r => setTimeout(r, 2000));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
 
-    // 每 5 轮主持人深度追问
+    // 每 5 轮主持人深度追问（问题多样化，结合上下文）
     if ((turn + 1) % 5 === 0 && host && previousSpeakerInfos.length >= 2) {
       await new Promise(r => setTimeout(r, 1500));
       const recent = previousSpeakerInfos.slice(-3).map(p => p.name).join("、");
-      const question = `好的，感谢几位的精彩发言。刚才${recent}分别从不同角度谈了他们的看法，我想追问一个更深入的问题：各位觉得${topic}在未来三到五年内，最可能被忽视的风险是什么？`;
+      const questions = [
+        `好的，刚才${recent}的发言非常精彩，让我想到一个更深入的问题：各位觉得${topic}在未来三到五年内，最容易被忽视的风险是什么？`,
+        `感谢几位的观点碰撞。顺着刚才${recent}的讨论，我想追问：如果让各位用一个词来概括${topic}的核心矛盾，你们会选择什么？为什么？`,
+        `很有意思的讨论。${recent}从不同维度分析了这个问题，但我想反问：在${topic}上，我们是否过于关注'技术'本身而忽略了'人'的因素？`,
+        `我注意到${recent}的观点之间存在一种有趣的张力。我想请各位进一步思考：在${topic}这个问题上，有没有哪些底层假设是我们都默认接受、但其实值得质疑的？`,
+        `刚才的讨论让我深受启发。${recent}都提出了很有说服力的论点，但如果我们把时间线拉到十年后，各位对${topic}的看法会有什么不同？`,
+        `精彩的观点交流。${recent}分别从自己的领域给出了独特视角。我想问一个更根本的问题：${topic}真的是一个需要解决的问题，还是一个需要适应的变化？`,
+      ];
+      const question = questions[Math.floor(turn / 5) % questions.length];
       const qMsg = Message.create({ discussionId, participantId: host.id, speakerRole: "host" as any, speakerName: host.name, speakerTitle: host.title ?? "", speakerProfession: host.profession ?? "", color: host.color, content: question, clock: c, idGen: getIdGen() });
       await msgRepo.append(qMsg);
       sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
