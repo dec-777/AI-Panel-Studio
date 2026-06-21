@@ -51,6 +51,13 @@ describe("ExpertCount", () => {
         ExpertCountValidationError
       );
     });
+
+    it("throws for string input (e.g. \"4\")", () => {
+      // TEST_PLAN TC-VO-EC-04: "4" (string) 应被拒绝
+      expect(() =>
+        ExpertCount.create("4" as unknown as number)
+      ).toThrow(ExpertCountValidationError);
+    });
   });
 
   // ---------- TC-VO-EC-03 ----------
