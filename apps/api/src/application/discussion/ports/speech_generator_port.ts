@@ -144,6 +144,7 @@ const SUPPLEMENT_PREFIXES = [
 
 export class FakeSpeechGenerator implements SpeechGeneratorPort {
   private expertUsed = new Map<string, Set<number>>();
+  private usedGlobal = new Set<string>(); // 跨专家全局去重
   private ctx: SpeechContext = new SpeechContext();
 
   setContext(ctx: SpeechContext): void {
@@ -178,11 +179,12 @@ export class FakeSpeechGenerator implements SpeechGeneratorPort {
     const expertId = `${expertName}:${stanceKey}`;
     if (!this.expertUsed.has(expertId)) this.expertUsed.set(expertId, new Set());
     const usedSet = this.expertUsed.get(expertId)!;
-    let available = myPoints.filter((_, i) => !usedSet.has(i));
-    if (available.length === 0) { usedSet.clear(); available = [...myPoints]; }
+    // 跨专家全局去重 + 单专家索引去重
+    let available = myPoints.filter((_, i) => !usedSet.has(i) && !this.usedGlobal.has(myPoints[i]));
+    if (available.length === 0) { this.usedGlobal.clear(); usedSet.clear(); available = [...myPoints]; }
     const point = available[Math.floor(Math.random() * available.length)];
-    const actualIdx = myPoints.indexOf(point);
-    usedSet.add(actualIdx);
+    usedSet.add(myPoints.indexOf(point));
+    this.usedGlobal.add(point);
     let content = point;
 
     // ── 3. 上下文引用：根据前一位发言者的立场选择模式 ──

@@ -140,10 +140,11 @@ export class DiscussionController {
         const speaker = experts.find((p: any) => p.id === candidateId);
         if (!speaker) continue;
         recentSpeakers.push(candidateId);
-        previousSpeakerInfos.push({ name: speaker.name, stance: speaker.stance });
+        // setContext 先于 push：上下文只含之前发言者，不含当前专家
         if (typeof (speechGen as any).setContext === "function") {
           (speechGen as any).setContext({ previousSpeakers: [...previousSpeakerInfos], turnNumber: turn });
         }
+        previousSpeakerInfos.push({ name: speaker.name, stance: speaker.stance });
 
         // ① 准备中
         sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "preparing" } });
