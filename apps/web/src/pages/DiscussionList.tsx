@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { fetchDiscussions } from "../api/discussionApi.js";
+import { fetchDiscussions, deleteDiscussion } from "../api/discussionApi.js";
 
 interface Props {
   onJoin: (id: string) => void;
@@ -9,6 +9,16 @@ interface Props {
 
 export function DiscussionList({ onJoin, onCreateNew, joining }: Props) {
   const [discussions, setDiscussions] = useState<any[]>([]);
+
+  async function handleDelete(id: string) {
+    if (!confirm("确定要删除此讨论吗？此操作不可撤销。")) return;
+    try {
+      await deleteDiscussion(id);
+      setDiscussions(prev => prev.filter(d => d.id !== id));
+    } catch (e: any) {
+      alert("删除失败：" + (e.message ?? "未知错误"));
+    }
+  }
 
   useEffect(() => {
     fetchDiscussions().then(d => setDiscussions(d.items || [])).catch(() => {});
@@ -28,7 +38,8 @@ export function DiscussionList({ onJoin, onCreateNew, joining }: Props) {
           <span style={{ marginLeft: 12, color: d.status === "running" ? "green" : "gray" }}>
             [{d.status}] {d.messageCount ?? 0} 条发言
           </span>
-          <button onClick={() => onJoin(d.id)} style={{ marginLeft: 12, ...btnSm }}>加入观察</button>
+          <button onClick={() => onJoin(d.id)} style={btnSm}>加入观察</button>
+          <button onClick={() => handleDelete(d.id)} style={{ ...btnSm, background: "#DC2626", marginLeft: 6 }}>删除</button>
         </div>
       ))}
     </div>

@@ -22,3 +22,7 @@ export async function startDiscussion(id: string) {
 export async function endDiscussion(id: string) {
   return http.post<any>(`/discussions/${id}/end`, {});
 }
+
+export async function deleteDiscussion(id: string) {
+  return http.del<{ success: boolean }>(`/discussions/${id}`);
+}

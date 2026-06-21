@@ -6,4 +6,5 @@ export class SqliteDiscussionRepository {
   list(query?: any) { const rows = this.db.prepare(query?.status ? "SELECT * FROM discussions WHERE status = ?" : "SELECT * FROM discussions").all(...(query?.status ? [query.status] : [])); return { items: rows, total: (rows as any[]).length }; }
   updateStatus(id: string, status: string, phase?: string, errorMessage?: string) { this.db.prepare("UPDATE discussions SET status=?,phase=?,error_message=?,updated_at=? WHERE id=?").run(status, phase??null, errorMessage??null, new Date().toISOString(), id); }
   incrementMessageCount(id: string) { this.db.prepare("UPDATE discussions SET message_count=message_count+1, updated_at=? WHERE id=?").run(new Date().toISOString(), id); }
+  delete(id: string) { this.db.prepare("DELETE FROM discussions WHERE id=?").run(id); this.db.prepare("DELETE FROM participants WHERE discussion_id=?").run(id); this.db.prepare("DELETE FROM messages WHERE discussion_id=?").run(id); this.db.prepare("DELETE FROM discussion_insights WHERE discussion_id=?").run(id); this.db.prepare("DELETE FROM discussion_events WHERE discussion_id=?").run(id); }
 }

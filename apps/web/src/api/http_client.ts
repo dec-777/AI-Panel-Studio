@@ -16,6 +16,10 @@ export class HttpClient {
     return this.request<T>("POST", path, body);
   }
 
+  async del<T = any>(path: string): Promise<T> {
+    return this.request<T>("DELETE", path);
+  }
+
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.config.timeoutMs ?? 15000);

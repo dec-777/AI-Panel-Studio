@@ -15,6 +15,7 @@ export function createDiscussionRoutes(): Router {
   router.get("/discussions/:id/messages", asyncHandler((req, res) => ctrl.getMessages(req, res)));
   router.get("/discussions/:id/insights", asyncHandler((req, res) => ctrl.getInsights(req, res)));
   router.post("/discussions/:id/end", asyncHandler((req, res) => ctrl.end(req, res)));
+  router.delete("/discussions/:id", asyncHandler((req, res) => ctrl.delete(req, res)));
   router.get("/discussions/:id/events", (req, res) => ctrl.events(req, res));
 
   return router;

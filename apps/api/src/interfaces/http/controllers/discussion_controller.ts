@@ -52,6 +52,12 @@ export class DiscussionController {
     const insight = await insRepo.findByDiscussionId(req.params.id);
     res.json(insight ?? { discussionId: req.params.id, consensus: [], disagreements: [] });
   }
+  async delete(req: Request, res: Response) {
+    const d = await discRepo.findById(req.params.id);
+    if (!d) return res.status(404).json({ error: "讨论不存在" });
+    await discRepo.delete(req.params.id);
+    res.json({ success: true });
+  }
   async end(req: Request, res: Response) {
     const d = await discRepo.findById(req.params.id);
     if (!d) return res.status(404).json({ error: "讨论不存在" });
