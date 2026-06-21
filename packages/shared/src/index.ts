@@ -14,3 +14,13 @@ export type {
   ParticipantStatus as TParticipantStatus,
   DiscussionEventType as TDiscussionEventType,
 } from "./types.js";
+
+export {
+  GeneratedParticipantSchema,
+  LineupGenerationResultSchema,
+  OrchestratorDecisionSchema,
+  InsightExtractionResultSchema,
+  CreateDiscussionSchema,
+  StartDiscussionSchema,
+  EndDiscussionSchema,
+} from "./schemas.js";
