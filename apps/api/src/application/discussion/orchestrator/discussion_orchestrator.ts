@@ -7,8 +7,12 @@ import { DeterministicIdGenerator } from "../../../../tests/fakes/deterministic_
 import { sseManager } from "../../../infrastructure/events/sse/sse_connection_manager.js";
 import type { SpeechGeneratorPort } from "../ports/speech_generator_port.js";
 import {
-  discRepo, partRepo, msgRepo, getEventPub, getClock, getIdGen, getSummaryGen,
+  discRepo, partRepo, msgRepo, insRepo, getEventPub, getClock, getIdGen, getSummaryGen,
 } from "../../../infrastructure/composition/discussion_module.js";
+import { ExtractInsightsUseCase } from "../use_cases/extract_insights_use_case.js";
+import { FakeInsightExtractor } from "../ports/insight_extractor_port.js";
+import { FakeSchemaValidator } from "../ports/schema_validator_port.js";
+import { InsightGroundingPolicy } from "../../../domain/discussion/services/insight_grounding_policy.js";
 
 export async function runOrchestrator(discussionId: string, speechGen: SpeechGeneratorPort) {
   const c = getClock();
@@ -62,6 +66,13 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     if (result.message) sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
     await new Promise(r => setTimeout(r, 2000));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
+
+    // 每 3 轮提取共识分歧
+    if ((turn + 1) % 3 === 0) {
+      const insightUC = new ExtractInsightsUseCase(msgRepo, insRepo, new FakeInsightExtractor(), new FakeSchemaValidator(), new InsightGroundingPolicy(), eventPub);
+      const insights = await insightUC.execute(discussionId);
+      sseManager.publish(discussionId, { type: "insights_updated", payload: { consensus: insights.consensus, disagreements: insights.disagreements } });
+    }
 
     // 每 5 轮主持人深度追问（问题多样化，结合上下文）
     if ((turn + 1) % 5 === 0 && host && previousSpeakerInfos.length >= 2) {
