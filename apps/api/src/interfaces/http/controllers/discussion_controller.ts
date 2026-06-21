@@ -35,6 +35,20 @@ const lineupVal = new LineupValidationService();
 const startPolicy = new DiscussionStartPolicy();
 const endPolicy = new DiscussionEndingPolicy();
 
+// 根据 USE_FAKE_LLM 选择语音生成器
+async function getSpeechGenerator() {
+  const useFake = process.env.USE_FAKE_LLM !== "false";
+  if (useFake) {
+    const { FakeSpeechGenerator } = await import("../../../application/discussion/ports/speech_generator_port.js");
+    return new FakeSpeechGenerator();
+  }
+  const { DeepseekClient } = await import("../../../infrastructure/llm/deepseek/deepseek_client.js");
+  const { DeepseekSpeechGenerator } = await import("../../../infrastructure/llm/deepseek/deepseek_speech_generator.js");
+  const apiKey = process.env.DEEPSEEK_API_KEY || "";
+  if (!apiKey) { console.warn("⚠️  DEEPSEEK_API_KEY not set, falling back to Fake"); const { FakeSpeechGenerator } = await import("../../../application/discussion/ports/speech_generator_port.js"); return new FakeSpeechGenerator(); }
+  return new DeepseekSpeechGenerator(new DeepseekClient(apiKey, 30000));
+}
+
 export class DiscussionController {
   async list(req: Request, res: Response) {
     const r = await discRepo.list();
@@ -70,11 +84,10 @@ export class DiscussionController {
       // 后台异步推进讨论
       const discussionId = req.params.id;
       const { RunDiscussionTurnUseCase } = await import("../../../application/discussion/use_cases/run_discussion_turn_use_case.js");
-      const { FakeSpeechGenerator } = await import("../../../application/discussion/ports/speech_generator_port.js");
       const { FakeOrchestratorDecision } = await import("../../../application/discussion/ports/orchestrator_decision_port.js");
       const { SpeakerSelectionPolicy } = await import("../../../domain/discussion/services/speaker_selection_policy.js");
       const ig2 = new DeterministicIdGenerator("msg");
-      const speechGen = new FakeSpeechGenerator();
+      const speechGen = await getSpeechGenerator();
       const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, ig2);
 
       // Step 1: 主持人开场

@@ -4,9 +4,10 @@ import { fetchDiscussions } from "../api/discussionApi.js";
 interface Props {
   onJoin: (id: string) => void;
   onCreateNew: () => void;
+  joining?: boolean;
 }
 
-export function DiscussionList({ onJoin, onCreateNew }: Props) {
+export function DiscussionList({ onJoin, onCreateNew, joining }: Props) {
   const [discussions, setDiscussions] = useState<any[]>([]);
 
   useEffect(() => {
