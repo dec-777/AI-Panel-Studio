@@ -37,6 +37,7 @@ export function useDiscussionEvents(
             if (data) {
               try {
                 const event = JSON.parse(data);
+                console.log("[SSE]", event.type, event.payload);
                 if (event.type !== "connected") onEvent(event);
               } catch {}
             }
