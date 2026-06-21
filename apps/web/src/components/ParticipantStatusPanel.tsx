@@ -11,7 +11,8 @@ export function ParticipantStatusPanel({ participants }: { participants: any[] }
             <strong>{p.name}</strong>
             <span style={{ marginLeft: "auto", fontSize: 11, color: p.status === "speaking" ? "#DC2626" : p.status === "preparing" ? "#D97706" : "#888" }}>{statusLabel(p.status)}</span>
           </div>
-          <div style={{ color: "#555" }}>{p.title}</div>
+          <div style={{ color: "#555" }}>{p.profession} · {p.title}</div>
+          <div style={{ color: "#888", fontSize: 11, marginTop: 2 }}>{p.stance}</div>
         </div>
       ))}
     </div>
