@@ -23,6 +23,7 @@ export function DiscussionList({ onJoin, onCreateNew, joining }: Props) {
       {discussions.length === 0 && <p>暂无进行中的讨论</p>}
       {discussions.map((d: any) => (
         <div key={d.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 8 }}>
+          {d.id.startsWith("seed-") && <span style={{ background: "#F59E0B", color: "#fff", padding: "1px 6px", borderRadius: 4, fontSize: 11, marginRight: 6, fontWeight: 600 }}>DEMO</span>}
           <strong>{d.topic}</strong>
           <span style={{ marginLeft: 12, color: d.status === "running" ? "green" : "gray" }}>
             [{d.status}] {d.messageCount ?? 0} 条发言
