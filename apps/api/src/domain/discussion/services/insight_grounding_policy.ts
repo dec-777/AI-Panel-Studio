@@ -100,11 +100,14 @@ export class InsightGroundingPolicy {
       return allExist && item.relatedMessageIds.length >= minCount;
     }
 
-    // Simple keyword matching: check if any transcript message contains
-    // a meaningful substring from the insight content
-    const keywords = item.content.replace(/[，。！？,.!?\s]+/g, " ").split(" ").filter(
-      (k) => k.length >= 2,
-    );
+    // Simple keyword matching: split insight content into meaningful Chinese
+    // words/phrases, then check if enough transcript messages contain them.
+    // The split regex covers Chinese + English punctuation to avoid generating
+    // overlong "keywords" that never match any transcript content.
+    const keywords = item.content
+      .replace(/[：；：;'""''「」『』【】（）\(\)，。！？,.!?\s]+/g, " ")
+      .split(" ")
+      .filter((k) => k.length >= 2);
     const matchedCount = transcript.filter((t) =>
       keywords.some((k) => t.content.includes(k)),
     ).length;
@@ -127,9 +130,10 @@ export class InsightGroundingPolicy {
     }
     // Without relatedMessageIds, check if there are at least 2 different
     // participants among messages matching the insight keywords
-    const keywords = item.content.replace(/[，。！？,.!?\s]+/g, " ").split(" ").filter(
-      (k) => k.length >= 2,
-    );
+    const keywords = item.content
+      .replace(/[：；：;'""''「」『』【】（）\(\)，。！？,.!?\s]+/g, " ")
+      .split(" ")
+      .filter((k) => k.length >= 2);
     const matchedParticipants = new Set(
       transcript
         .filter((t) => keywords.some((k) => t.content.includes(k)))

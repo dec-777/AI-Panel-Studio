@@ -58,17 +58,17 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const hasCollaboration = t.includes("协作") || t.includes("审查") || t.includes("提问") || t.includes("AI 协作");
 
     if (hasReplace && hasEfficiency)
-      c.push("多位专家一致认为：AI 对初级程序员岗位的影响是深远的，但关键在于'如何适应'而非'是否发生'");
+      c.push("【AI 取代 效率 交付】多位专家一致认为 AI 对初级程序员岗位的影响是深远的，关键在于如何适应而非是否发生");
     if (hasEfficiency)
-      c.push("专家们普遍认可 AI 大幅提升了开发效率，这在客观上扩大了市场需求，而非单纯替代人力");
+      c.push("【AI 效率 交付 市场】专家们普遍认可 AI 大幅提升了开发效率，这在客观上扩大了市场需求");
     if (hasCollaboration)
-      c.push("各方认同：未来的程序员核心能力将从'编写代码'转向'与 AI 协作解决问题'");
+      c.push("【AI 协作 提问】各方认同未来的程序员核心能力将从编写代码转向与 AI 协作解决问题");
 
     if (hasOptimism && hasConcern)
-      d.push("关于 AI 的影响程度存在明显分歧：技术乐观派认为将创造新机遇和新岗位，保守派则担忧转型期的阵痛和人才掉队");
+      d.push("【AI 机会 担心 风险】关于 AI 的影响程度存在明显分歧：技术乐观派认为将创造新机遇，保守派则担忧转型期的阵痛");
     if (hasEducation)
-      d.push("在应对策略上有不同侧重：有人主张改革编程教育体系，有人更强调企业用人标准的转变和在职培训");
-    if (d.length === 0) d.push("专家们在'AI 是工具还是替代者'这个根本问题上形成了不同阵营");
+      d.push("【AI 教育 学习 培养】应对策略有不同侧重：有人主张改革教育体系，有人更强调企业用人标准的转变");
+    if (d.length === 0) d.push("【AI 取代 工具 替代者】专家们就 AI 是工具还是替代者这一根本问题形成了不同阵营");
 
     return { consensus: c, disagreements: d };
   }
@@ -87,17 +87,17 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const hasLife = t.includes("家庭") || t.includes("孩子") || t.includes("生活品质") || t.includes("通勤");
 
     if (hasHybrid)
-      c.push("专家普遍共识：一刀切的全远程或全办公室都不可取，混合办公模式是未来的主流方向");
+      c.push("【远程 混合 办公室】专家普遍共识：一刀切的全远程或全办公室都不可取，混合办公模式是未来的主流方向");
     if (hasSystem)
-      c.push("各方认可远程办公的成功需要配套制度支撑——清晰的 OKR 体系、异步沟通规范和定期线下集中");
+      c.push("【远程 制度 OKR 沟通】各方认可远程办公的成功需要配套制度支撑，包括清晰的 OKR 体系和异步沟通规范");
     if (hasTalent)
-      c.push("远程办公释放了人才的地理限制，让企业可以从全球招聘，这一点获得了普遍认同");
+      c.push("【远程 人才 招聘 全球】远程办公释放了人才的地理限制，让企业可以从全球招聘，这一点获得了普遍认同");
 
     if (hasCulture && hasEfficiencyRemote)
-      d.push("核心分歧：远程派强调交付效率和数据指标，办公室派坚持认为隐性知识传递和团队凝聚力在远程中不可替代");
+      d.push("【远程 文化 速度 隐性知识】核心分歧：远程派强调交付效率和数据指标，办公室派坚持隐性知识传递和团队凝聚力不可替代");
     if (hasLife)
-      d.push("不同视角：有人看重远程办公对家庭生活的改善，也有人担忧新员工文化融入和企业创新的损失");
-    if (d.length === 0) d.push("在'远程多久、混合比例多少'这些实操问题上，专家们的意见存在明显差异");
+      d.push("【远程 家庭 通勤 文化】不同视角：有人看重远程办公对家庭生活的改善，也有人担忧企业文化融入的损失");
+    if (d.length === 0) d.push("【远程 办公室 混合】在远程多久和混合比例多少这些实操问题上，专家们的意见存在明显差异");
 
     return { consensus: c, disagreements: d };
   }
@@ -116,17 +116,17 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const hasSafety = t.includes("安全") || t.includes("事故率") || t.includes("事故");
 
     if (hasLaw && hasInsurance)
-      c.push("专家共识：需要建立'制造商强制险+车主补充险'的双层保险结构，配合明确的法律责任框架");
+      c.push("【法律 保险 责任】专家共识：需要建立制造商强制险加车主补充险的双层保险结构，配合明确的法律责任框架");
     if (hasThirdParty)
-      c.push("各方一致认为需要独立的第三方事故裁定机构，避免车企既当运动员又当裁判");
+      c.push("【第三方 独立 裁定】各方一致认为需要独立的第三方事故裁定机构，避免车企既当运动员又当裁判");
     if (hasData)
-      c.push("数据标准化记录（黑匣子）被视为责任判定的技术基础，获得广泛认可");
+      c.push("【数据 黑匣子 标准】数据标准化记录黑匣子被视为责任判定的技术基础，获得广泛认可");
 
     if (hasEthics && hasLaw)
-      d.push("核心分歧：伦理框架应该在技术商用之前建立（伦理优先派）还是通过'沙盒监管'在实践中迭代（产业务实派）");
+      d.push("【伦理 法律 监管】核心分歧：伦理框架应该在技术商用之前建立，还是通过沙盒监管在实践中迭代");
     if (hasSafety)
-      d.push("关于责任分配比例存在不同的技术判断：从'渐进责任模型'到'按自动驾驶等级分配'，各方给出了不同的方案");
-    if (d.length === 0) d.push("在制造商、车主、算法开发者之间的责任分配比例上，专家们各持己见");
+      d.push("【事故 责任 安全】关于责任分配比例存在不同技术判断，从渐进责任模型到按自动驾驶等级分配各有方案");
+    if (d.length === 0) d.push("【制造商 车主 算法 责任】在制造商车主算法开发者之间的责任分配比例上，专家们各持己见");
 
     return { consensus: c, disagreements: d };
   }
@@ -144,17 +144,17 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const hasBrain = t.includes("脑") || t.includes("神经") || t.includes("多巴胺") || t.includes("前额叶");
 
     if (hasPlatform && hasEducation)
-      c.push("三方协作——平台、学校、家庭——这个思路获得了广泛认同，而非将责任单一归于某一方");
+      c.push("【平台 学校 教育 素养】三方协作平台学校家庭这个思路获得了广泛认同，而非将责任单一归于某一方");
     if (hasData)
-      c.push("专家们基于研究数据达成共识：长时间使用社交媒体与青少年心理健康风险之间存在统计显著关联");
+      c.push("【数据 研究 青少年 心理健康】专家们基于研究数据达成共识：长时间使用社交媒体与青少年心理健康风险显著关联");
     if (hasEducation)
-      c.push("数字素养教育被多方视为长远治本之策，从'被动保护'转向'主动赋能'");
+      c.push("【教育 素养 数字 课程】数字素养教育被多方视为长远治本之策，从被动保护转向主动赋能");
 
     if (hasPlatform && hasEducation)
-      d.push("策略分歧：一方主张短期靠平台保护措施兜底（防火墙派），另一方坚持教育赋能才是根本之道（免疫力派）");
+      d.push("【平台 保护 教育 素养】策略分歧：一方主张短期靠平台保护措施兜底，另一方坚持教育赋能才是根本之道");
     if (hasBrain)
-      d.push("关于社媒的'成瘾性设计'存在激烈辩论：技术改良派认为可以优化推荐算法降低成瘾，警示派则认为神经机制决定了这种优化是杯水车薪");
-    if (d.length === 0) d.push("在'保护的边界在哪里'这个问题上——限制到什么程度算保护、什么程度算过度干预——各方存在分歧");
+      d.push("【算法 神经 成瘾 推荐】关于社媒的成瘾性设计存在激烈辩论：技术改良派认为可优化算法，警示派则认为神经机制决定了这种优化杯水车薪");
+    if (d.length === 0) d.push("【保护 限制 平台 教育】在保护的边界在哪这个问题上，限制到什么程度算保护什么程度算过度干预，各方存在分歧");
 
     return { consensus: c, disagreements: d };
   }
@@ -174,19 +174,19 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     const hasClimate = t.includes("气候") || t.includes("碳排放") || t.includes("碳");
 
     if (hasComplement)
-      c.push("核心共识：核电与可再生能源不是竞争对手而是互补品——核电提供稳定基荷，风光提供灵活增量");
+      c.push("【核能 核电 可再生能源 互补】核心共识：核电与可再生能源不是竞争对手而是互补品，核电提供稳定基荷风光提供灵活增量");
     if (hasGlobal)
-      c.push("专家一致认为能源转型需要'一国一策'，不能一套方案打天下，发展中国家尤其需要核能选项");
+      c.push("【发展中国家 能源 核能 全球】专家一致认为能源转型需要一国一策，不能一套方案打天下，发展中国家尤其需要核能选项");
     if (hasClimate)
-      c.push("在气候危机的紧迫性面前，各方认同需要所有可行的清洁能源方案全部上阵");
+      c.push("【气候 碳排放 能源 清洁】在气候危机的紧迫性面前，各方认同需要所有可行的清洁能源方案全部上阵");
 
     if (hasSafety && hasRenewable)
-      d.push("根本分歧：核能派认为四代堆已解决安全隐患，绿色派坚持核废料和核扩散的长期风险不可忽视");
+      d.push("【核能 安全 废料 可再生能源】根本分歧：核能派认为四代堆已解决安全隐患，绿色派坚持核废料和核扩散的长期风险不可忽视");
     if (hasCost && hasRenewable)
-      d.push("经济账之争：核能支持者强调全生命周期成本优势，可再生能源支持者则强调建设周期和初期投资门槛");
+      d.push("【成本 经济 核电 可再生能源】经济账之争：核能支持者强调全生命周期成本优势，可再生能源支持者强调建设周期和投资门槛");
     if (hasFusion)
-      d.push("远景分歧：有人认为核聚变将彻底改写能源格局，也有人坚持不能把今天的决策建立在二三十年后的技术上");
-    if (d.length === 0) d.push("在'核能在未来能源结构中的占比应该多大'这个关键问题上，专家们的判断差异显著");
+      d.push("【核聚变 能源 未来】远景分歧：有人认为核聚变将彻底改写能源格局，也有人坚持不能把今天的决策建立在二三十年后的技术上");
+    if (d.length === 0) d.push("【核能 能源 占比】在核能在未来能源结构中占比应该多大这个关键问题上，专家们的判断差异显著");
 
     return { consensus: c, disagreements: d };
   }
