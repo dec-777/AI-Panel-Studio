@@ -69,7 +69,7 @@ export function StudioPage({ discussionId, onBack }: Props) {
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
           <TranscriptPanel messages={state.messages} />
-          {state.summary && <SummaryCard summary={state.summary} />}
+          {state.status === "ended" && state.summary && <SummaryCard summary={state.summary} />}
         </div>
         <div style={{ width: 260, borderLeft: "1px solid #ddd", overflowY: "auto", padding: 8 }}>
           <InsightPanel insights={state.insights} />
