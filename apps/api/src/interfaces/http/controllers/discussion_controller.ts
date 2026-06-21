@@ -90,6 +90,9 @@ export class DiscussionController {
       const speechGen = await getSpeechGenerator();
       const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, ig2);
 
+      // 等待 1s 让前端完成 SSE 连接
+      await new Promise(r => setTimeout(r, 1000));
+
       // Step 1: 主持人开场
       const opening = await turnUC.executeOpening(discussionId);
       if (opening.message) {
