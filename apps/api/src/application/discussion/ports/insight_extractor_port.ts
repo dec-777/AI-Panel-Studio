@@ -15,29 +15,47 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     return this.matchByTopic(texts);
   }
 
-  /** 主匹配逻辑：按 topic 关键词命中生成共识/分歧 */
+  /**
+   * 计分制话题识别：每个话题有一套高度特异的关键词，命中越多得分越高。
+   * 避免"AI""安全""事故""数据"等跨话题通用词导致的串台。
+   */
+  private static readonly TOPIC_SIGNATURES: { method: string; keywords: string[] }[] = [
+    // 话题 1：AI 取代程序员 — 高度特异词
+    { method: "ai", keywords: ["程序员", "编程", "写代码", "编码", "初级程序员", "编程助手", "AI 编程", "代码审查", "开发", "软件工程师"] },
+    // 话题 2：远程办公 — 高度特异词
+    { method: "remote", keywords: ["远程办公", "远程", "办公室", "通勤", "混合办公", "Zoom", "在家办公", "到岗", "线下集中", "线上办公"] },
+    // 话题 3：自动驾驶 — 高度特异词
+    { method: "auto", keywords: ["自动驾驶", "L4", "方向盘", "驾驶", "车企", "制造商", "黑匣子", "保险", "法律", "伦理"] },
+    // 话题 4：社交媒体 — 高度特异词
+    { method: "social", keywords: ["社交媒体", "青少年", "社媒", "数字素养", "媒体素养", "点赞", "滑动", "抑郁", "焦虑", "平台"] },
+    // 话题 5：核能 — 高度特异词
+    { method: "nuclear", keywords: ["核能", "核电", "反应堆", "核聚变", "放射性", "核扩散", "度电", "煤电", "太阳能", "风电"] },
+  ];
+
+  private static readonly TOPIC_METHODS: Record<string, (t: string) => { consensus: string[]; disagreements: string[] }> = {};
+
+  /** 主匹配逻辑：按 topic 关键词命中数计分，最高分话题胜出 */
   private matchByTopic(texts: string): { consensus: string[]; disagreements: string[] } {
-    // ── 话题 1：AI 取代程序员 ──
-    if (texts.includes("AI") || texts.includes("编程") || texts.includes("程序员") || texts.includes("代码") || texts.includes("开发")) {
-      return this.aiTopic(texts);
+    let bestScore = 0;
+    let bestMethod = "";
+
+    for (const sig of FakeInsightExtractor.TOPIC_SIGNATURES) {
+      let score = 0;
+      for (const kw of sig.keywords) {
+        if (texts.includes(kw)) score++;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMethod = sig.method;
+      }
     }
-    // ── 话题 2：远程办公 ──
-    if (texts.includes("远程") || texts.includes("办公室") || texts.includes("通勤") || texts.includes("混合办公") || texts.includes("远程办公")) {
-      return this.remoteWorkTopic(texts);
+
+    // 至少命中 2 个特异关键词才算有效识别
+    if (bestScore >= 2) {
+      const fn = (FakeInsightExtractor as any)[`${bestMethod}Topic`] as ((t: string) => { consensus: string[]; disagreements: string[] }) | undefined;
+      if (fn) return fn.call(this, texts);
     }
-    // ── 话题 3：自动驾驶 ──
-    if (texts.includes("自动驾驶") || texts.includes("L4") || texts.includes("事故") || texts.includes("方向盘") || texts.includes("驾驶")) {
-      return this.autonomousDrivingTopic(texts);
-    }
-    // ── 话题 4：社交媒体 ──
-    if (texts.includes("社交媒体") || texts.includes("青少年") || texts.includes("社交") || texts.includes("媒体素养") || texts.includes("抑郁") || texts.includes("焦虑") || texts.includes("平台")) {
-      return this.socialMediaTopic(texts);
-    }
-    // ── 话题 5：核能 ──
-    if (texts.includes("核能") || texts.includes("核电") || texts.includes("反应堆") || texts.includes("可再生能源") || texts.includes("碳排放") || texts.includes("气候") || texts.includes("能源")) {
-      return this.nuclearEnergyTopic(texts);
-    }
-    // ── 兜底 ──
+
     return {
       consensus: ["讨论正在展开，各位专家从各自领域提出了初步观点"],
       disagreements: ["目前各方观点尚未形成明确对立，讨论仍在探索阶段"],
