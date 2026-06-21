@@ -1,0 +1,37 @@
+import React, { useEffect, useState } from "react";
+import { fetchDiscussions } from "../api/discussionApi.js";
+
+interface Props {
+  onJoin: (id: string) => void;
+  onCreateNew: () => void;
+}
+
+export function DiscussionList({ onJoin, onCreateNew }: Props) {
+  const [discussions, setDiscussions] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetchDiscussions().then(d => setDiscussions(d.items || [])).catch(() => {});
+  }, []);
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h2>📋 讨论列表</h2>
+        <button onClick={onCreateNew} style={btnStyle}>发起新讨论</button>
+      </div>
+      {discussions.length === 0 && <p>暂无进行中的讨论</p>}
+      {discussions.map((d: any) => (
+        <div key={d.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 8 }}>
+          <strong>{d.topic}</strong>
+          <span style={{ marginLeft: 12, color: d.status === "running" ? "green" : "gray" }}>
+            [{d.status}] {d.messageCount ?? 0} 条发言
+          </span>
+          <button onClick={() => onJoin(d.id)} style={{ marginLeft: 12, ...btnSm }}>加入观察</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const btnStyle: React.CSSProperties = { padding: "8px 20px", background: "#2563EB", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer", fontSize: 16 };
+const btnSm: React.CSSProperties = { padding: "4px 12px", background: "#059669", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" };
