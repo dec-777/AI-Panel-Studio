@@ -21,7 +21,11 @@ export function DiscussionList({ onJoin, onCreateNew, joining }: Props) {
   }
 
   useEffect(() => {
-    fetchDiscussions().then(d => setDiscussions(d.items || [])).catch(() => {});
+    // 初始加载 + 每 3 秒轮询刷新发言条数
+    const load = () => fetchDiscussions().then(d => setDiscussions(d.items || [])).catch(() => {});
+    load();
+    const timer = setInterval(load, 3000);
+    return () => clearInterval(timer);
   }, []);
 
   return (
