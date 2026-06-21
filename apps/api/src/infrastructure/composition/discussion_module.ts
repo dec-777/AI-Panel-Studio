@@ -24,7 +24,6 @@ export const partRepo = new InMemoryParticipantRepository();
 export const msgRepo = new InMemoryMessageRepository();
 export const insRepo = new InMemoryInsightRepository();
 
-const lineupGen = new FakeLineupGenerator();
 const schemaVal = new FakeSchemaValidator();
 const summaryGen = new FakeSummaryGenerator();
 const eventPub = new FakeEventPublisher();
@@ -35,12 +34,21 @@ export const endPolicy = new DiscussionEndingPolicy();
 
 export function getClock() { return clock; }
 export function getIdGen() { return idGen; }
-export function getLineupGen() { return lineupGen; }
 export function getSchemaVal() { return schemaVal; }
 export function getSummaryGen() { return summaryGen; }
 export function getEventPub() { return eventPub; }
 export function getRunner() { return runner; }
 export function getLineupVal() { return lineupVal; }
+
+export async function getLineupGen() {
+  const useFake = process.env.USE_FAKE_LLM !== "false";
+  if (useFake) { return new FakeLineupGenerator(); }
+  const { DeepseekClient } = await import("../llm/deepseek/deepseek_client.js");
+  const { DeepseekLineupGenerator } = await import("../llm/deepseek/deepseek_lineup_generator.js");
+  const apiKey = process.env.DEEPSEEK_API_KEY || "";
+  if (!apiKey) { console.warn("⚠️  DEEPSEEK_API_KEY not set, falling back to Fake"); return new FakeLineupGenerator(); }
+  return new DeepseekLineupGenerator(new DeepseekClient(apiKey, 30000));
+}
 
 export async function getSpeechGen() {
   const useFake = process.env.USE_FAKE_LLM !== "false";

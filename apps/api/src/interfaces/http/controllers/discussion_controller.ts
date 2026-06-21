@@ -18,7 +18,8 @@ export class DiscussionController {
     res.json(await discRepo.list());
   }
   async create(req: Request, res: Response) {
-    const uc = new CreateDiscussionAndGenerateLineupUseCase(discRepo, partRepo, getLineupGen(), getSchemaVal(), getLineupVal(), getClock(), getIdGen());
+    const lineupGen = await getLineupGen();
+    const uc = new CreateDiscussionAndGenerateLineupUseCase(discRepo, partRepo, lineupGen, getSchemaVal(), getLineupVal(), getClock(), getIdGen());
     const result = await uc.execute(req.body);
     sseManager.publish(result.discussion.id, { type: "discussion_started", payload: { discussionId: result.discussion.id, status: result.discussion.status } });
     res.status(201).json(DiscussionPresenter.toCreateResponse(result));
