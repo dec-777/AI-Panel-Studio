@@ -23,7 +23,8 @@ export class DeepseekClient {
         const text = await res.text().catch(() => "");
         throw new Error(`Deepseek API error ${res.status}: ${text.slice(0, 200)}`);
       }
-      return await res.text();
+      const data = await res.json() as any;
+      return data.choices?.[0]?.message?.content ?? "";
     } catch (e: any) {
       if (e.name === "AbortError") throw new Error("模型调用超时，请稍后重试");
       throw e;
