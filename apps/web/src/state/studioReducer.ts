@@ -20,8 +20,6 @@ export function studioReducer(state: StudioState, event: { type: string; payload
     }
     case "agent_status_update": {
       const { participantId, status } = event.payload;
-      const found = state.participants.find((p: any) => p.id === participantId);
-      console.log("[REDUCER] status_update", { participantId, status, found: !!found, total: state.participants.length, ids: state.participants.map((p: any) => p.id) });
       return {
         ...state,
         participants: state.participants.map((p: any) =>
@@ -45,7 +43,6 @@ export function studioReducer(state: StudioState, event: { type: string; payload
     case "participants_loaded": {
       const existing = state.participants;
       const newP = event.payload.filter((p: any) => !existing.some((e: any) => e.id === p.id));
-      console.log("[REDUCER] participants_loaded", { existing: existing.length, new: newP.length, ids: newP.map((p: any) => p.id) });
       return { ...state, participants: [...existing, ...newP] };
     }
     default:

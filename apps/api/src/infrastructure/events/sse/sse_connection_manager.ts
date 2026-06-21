@@ -11,7 +11,6 @@ export class SseConnectionManager {
 
   publish(discussionId: string, event: { type: string; payload: unknown }): void {
     const clients = this.clients.get(discussionId);
-    console.log(`[SSE] publish ${event.type} → discussion=${discussionId} clients=${clients?.size ?? 0}`);
     if (!clients) return;
     const data = `data: ${JSON.stringify(event)}\n\n`;
     for (const res of clients) res.write(data);

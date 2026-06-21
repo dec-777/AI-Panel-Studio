@@ -112,8 +112,9 @@ export class DiscussionController {
         const speaker = experts.find((p: any) => p.id === candidateId);
         if (!speaker) continue;
 
-        // 状态：准备中 → 推送 SSE
-        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "preparing", focusSummary: `准备第 ${turn + 1} 轮发言` } });
+        // ① 准备中
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "preparing" } });
+        await new Promise(r => setTimeout(r, 500));
 
         const decision = new FakeOrchestratorDecision({
           nextSpeakerId: candidateId,
@@ -122,12 +123,16 @@ export class DiscussionController {
           shouldEnd: false,
         });
 
+        // ② 发言中
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "speaking" } });
+
         const expertUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, new DeterministicIdGenerator(`et${turn}`), decision, policy);
         const result = await expertUC.executeExpertTurn(discussionId);
         if (result.message) {
           sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
         }
-        // 状态：恢复待机 → 推送 SSE
+        // ③ 显示发言 2s 后恢复待机
+        await new Promise(r => setTimeout(r, 2000));
         sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
       }
     } catch (e: any) {
