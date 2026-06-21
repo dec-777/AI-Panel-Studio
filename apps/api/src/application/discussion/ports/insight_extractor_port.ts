@@ -19,9 +19,9 @@ export class FakeInsightExtractor implements InsightExtractorPort {
     this.callCount++;
     const experts = transcript.filter(t => t.speakerRole !== "host");
     const fullText = experts.map(t => t.content).join(" ");
-    // 最近 3-5 条发言，用于提取"当前讨论焦点"
-    const recent = experts.slice(-4);
-    const recentText = recent.map(t => t.content).join(" ");
+    // 使用全部专家发言进行分析
+    const recent = experts;
+    const recentText = fullText;
 
     return this.matchByTopic(fullText, recentText, experts.length, this.callCount);
   }

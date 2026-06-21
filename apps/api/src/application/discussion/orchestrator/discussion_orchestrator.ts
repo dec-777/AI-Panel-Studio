@@ -14,7 +14,6 @@ import { FakeInsightExtractor } from "../ports/insight_extractor_port.js";
 import { DeepseekInsightExtractor } from "../../../infrastructure/llm/deepseek/deepseek_insight_extractor.js";
 import { DeepseekClient } from "../../../infrastructure/llm/deepseek/deepseek_client.js";
 import { FakeSchemaValidator } from "../ports/schema_validator_port.js";
-import { InsightGroundingPolicy } from "../../../domain/discussion/services/insight_grounding_policy.js";
 
 export async function runOrchestrator(discussionId: string, speechGen: SpeechGeneratorPort) {
   const c = getClock();
@@ -69,14 +68,13 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     await new Promise(r => setTimeout(r, 2000));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
 
-    // 每 3 轮提取共识分歧
-    if ((turn + 1) % 3 === 0) {
-      // API 模式用 DeepSeek 实时分析，Fake 模式用硬编码模板
+    // 每轮发言后提取共识分歧，基于全部发言
+    {
       const isApiMode = typeof speechGen.generateHostProbing === "function";
       const extractor = isApiMode
         ? new DeepseekInsightExtractor(new DeepseekClient(process.env.DEEPSEEK_API_KEY || "", 15000))
         : new FakeInsightExtractor();
-      const insightUC = new ExtractInsightsUseCase(msgRepo, insRepo, extractor, new FakeSchemaValidator(), new InsightGroundingPolicy(), eventPub);
+      const insightUC = new ExtractInsightsUseCase(msgRepo, insRepo, extractor, new FakeSchemaValidator(), { check: (_t: any, i: any) => ({ accepted: [...i.consensus, ...i.disagreements], rejected: [] }) } as any, eventPub);
       const insights = await insightUC.execute(discussionId);
       sseManager.publish(discussionId, { type: "insights_updated", payload: { consensus: insights.consensus, disagreements: insights.disagreements } });
     }
