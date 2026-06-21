@@ -270,3 +270,50 @@ fix: create proper DiscussionSession entities for seed data
 ### 影响范围
 
 仅影响预设讨论（seed-001 ~ seed-005）。用户通过表单新建的讨论始终创建实体实例，不受影响。
+
+---
+
+## 8. 主持人和第二个专家同时发言
+
+### 报错时间
+
+2026-06-21
+
+### 现象
+
+进入演播厅后，主持人开场白和第一位专家的发言几乎同时出现，没有间隔。
+
+### 原因
+
+Controller `start()` 中的时序：
+
+```
+主持人开场 → （无延迟）→ 专家1 → 1s延迟 → 专家2 → ...
+```
+
+`setTimeout` 放在每轮循环的**末尾**，导致第一轮没有前置延迟。主持人开场和专家1之间缺少间隔。
+
+### 修复
+
+将延迟移到每轮循环的**开头**：
+
+```ts
+// 修复前 — 延迟在末尾
+for (let turn = 0; turn < 5; turn++) {
+  const result = await expertUC.executeExpertTurn(discussionId);
+  sseManager.publish(...);
+  await new Promise(r => setTimeout(r, 1000));  // ❌ 末尾延迟
+}
+
+// 修复后 — 延迟在开头
+for (let turn = 0; turn < 5; turn++) {
+  await new Promise(r => setTimeout(r, 1000));  // ✅ 前置延迟
+  const result = await expertUC.executeExpertTurn(discussionId);
+  sseManager.publish(...);
+}
+```
+
+### 最终时序
+
+```
+点击加入观察 → 1s → 主持人开场 → 1s → 专家1 → 1s → 专家2 → ...

@@ -105,6 +105,9 @@ export class DiscussionController {
       const policy = new SpeakerSelectionPolicy();
 
       for (let turn = 0; turn < 5; turn++) {
+        // 每轮间隔 1s，让前端有时间渲染
+        await new Promise(r => setTimeout(r, 1000));
+
         const candidateId = expertIds[turn % expertIds.length];
         const decision = new FakeOrchestratorDecision({
           nextSpeakerId: candidateId,
@@ -118,8 +121,6 @@ export class DiscussionController {
         if (result.message) {
           sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
         }
-        // 每轮间隔 1s，让前端有时间渲染
-        await new Promise(r => setTimeout(r, 1000));
       }
     } catch (e: any) {
       if (e.message?.includes("不存在")) return res.status(404).json({ error: e.message });
