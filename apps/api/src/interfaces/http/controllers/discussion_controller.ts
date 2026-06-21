@@ -109,6 +109,12 @@ export class DiscussionController {
         await new Promise(r => setTimeout(r, 1000));
 
         const candidateId = expertIds[turn % expertIds.length];
+        const speaker = experts.find((p: any) => p.id === candidateId);
+        if (!speaker) continue;
+
+        // 状态：准备中 → 推送 SSE
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "preparing", focusSummary: `准备第 ${turn + 1} 轮发言` } });
+
         const decision = new FakeOrchestratorDecision({
           nextSpeakerId: candidateId,
           action: "expert_reply",
@@ -121,6 +127,8 @@ export class DiscussionController {
         if (result.message) {
           sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
         }
+        // 状态：恢复待机 → 推送 SSE
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
       }
     } catch (e: any) {
       if (e.message?.includes("不存在")) return res.status(404).json({ error: e.message });
