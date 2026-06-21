@@ -93,15 +93,27 @@ export class DiscussionController {
       // 等待 1s 让前端完成 SSE 连接
       await new Promise(r => setTimeout(r, 1000));
 
-      // Step 1: 主持人开场
+      // Step 1: 主持人开场（含状态更新）
+      const participants = await partRepo.findByDiscussionId(discussionId);
+      const host = participants.find((p: any) => p.role === "host");
+      if (host) {
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
+        await new Promise(r => setTimeout(r, 500));
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
+      }
+
       const opening = await turnUC.executeOpening(discussionId);
       if (opening.message) {
         sseManager.publish(discussionId, { type: "message_created", payload: { message: opening.message } });
       }
+      if (host) {
+        await new Promise(r => setTimeout(r, 2000));
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } });
+      }
 
-      // Step 2: 专家轮流发言（demo：3-5 轮）
-      const experts = await partRepo.findByDiscussionId(discussionId);
-      const expertIds = experts.filter((p: any) => p.role === "expert").map((p: any) => p.id);
+      // Step 2: 专家轮流发言（复用已获取的 participants）
+      const experts = participants.filter((p: any) => p.role === "expert");
+      const expertIds = experts.map((p: any) => p.id);
       const policy = new SpeakerSelectionPolicy();
 
       for (let turn = 0; turn < 5; turn++) {
