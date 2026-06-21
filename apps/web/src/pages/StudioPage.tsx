@@ -1,43 +1,80 @@
-import React, { useEffect, useState } from "react";
-import { fetchDiscussionDetail } from "../api/discussionApi.js";
+import React, { useEffect, useState, useReducer, useCallback } from "react";
+import { fetchDiscussionDetail, endDiscussion } from "../api/discussionApi.js";
 import { ParticipantStatusPanel } from "../components/ParticipantStatusPanel.js";
 import { TranscriptPanel } from "../components/TranscriptPanel.js";
 import { InsightPanel } from "../components/InsightPanel.js";
 import { SummaryCard } from "../components/SummaryCard.js";
 import { ErrorBanner } from "../components/ErrorBanner.js";
+import { useDiscussionEvents } from "../hooks/useDiscussionEvents.js";
+import { initialStudioState, studioReducer, StudioState } from "../state/studioReducer.js";
 
 interface Props { discussionId: string; onBack: () => void; }
 
 export function StudioPage({ discussionId, onBack }: Props) {
-  const [data, setData] = useState<any>(null);
+  const [state, dispatch] = useReducer(studioReducer, initialStudioState());
+  const [topic, setTopic] = useState("");
+  const [discStatus, setDiscStatus] = useState("running");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
+  // Load initial data
   useEffect(() => {
-    fetchDiscussionDetail(discussionId).then(setData).catch(e => setError(e.message));
+    fetchDiscussionDetail(discussionId).then(data => {
+      setTopic(data.discussion.topic);
+      setDiscStatus(data.discussion.status);
+      dispatch({ type: "discussion_started", payload: {} });
+      // Seed initial state
+      data.messages?.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
+      data.participants?.forEach((p: any) => {
+        state.participants.push(p);
+      });
+      if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
+      setLoading(false);
+    }).catch(e => { setError(e.message); setLoading(false); });
   }, [discussionId]);
 
-  if (error) return <ErrorBanner message={error} onRetry={() => window.location.reload()} />;
-  if (!data) return <p>加载中...</p>;
+  const handleEvent = useCallback((event: any) => {
+    dispatch(event);
+    if (event.type === "discussion_ended") setDiscStatus("ended");
+    if (event.type === "error") setError(event.payload?.message || "SSE 错误");
+  }, []);
 
-  const { discussion, participants, messages, insights } = data;
+  const { reconnect } = useDiscussionEvents(discussionId, handleEvent);
+
+  async function handleEnd() {
+    try {
+      await endDiscussion(discussionId);
+      setDiscStatus("ended");
+    } catch (e: any) { setError(e.message); }
+  }
+
+  if (error && loading) return <ErrorBanner message={error} onRetry={() => window.location.reload()} />;
+  if (loading) return <p>加载中...</p>;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100vh", fontFamily: "sans-serif" }}>
       <div style={{ padding: "8px 16px", borderBottom: "1px solid #ddd", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div><button onClick={onBack} style={btnSm}>← 返回</button> <strong style={{ marginLeft: 12 }}>{discussion.topic}</strong> <span style={{ color: discussion.status === "running" ? "green" : "gray" }}>[{discussion.status}]</span></div>
-        <button style={{ ...btnSm, background: "#DC2626" }}>结束讨论</button>
+        <div>
+          <button onClick={onBack} style={btnSm}>← 返回</button>
+          <strong style={{ marginLeft: 12 }}>{topic}</strong>
+          <span style={{ marginLeft: 8, color: discStatus === "running" ? "green" : discStatus === "ended" ? "gray" : "red" }}>[{discStatus === "running" ? "讨论中" : discStatus === "ended" ? "已结束" : discStatus}]</span>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {error && <span style={{ color: "#DC2626", fontSize: 13 }}>{error}</span>}
+          <button onClick={reconnect} style={{ ...btnSm, background: "#666" }}>重连</button>
+          {discStatus === "running" && <button onClick={handleEnd} style={{ ...btnSm, background: "#DC2626" }}>结束讨论</button>}
+        </div>
       </div>
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
         <div style={{ width: 220, borderRight: "1px solid #ddd", overflowY: "auto", padding: 8 }}>
-          <ParticipantStatusPanel participants={participants} />
+          <ParticipantStatusPanel participants={state.participants.length > 0 ? state.participants : []} />
         </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
-            <TranscriptPanel messages={messages} />
-          </div>
+        <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
+          {state.summary && <SummaryCard summary={state.summary} />}
+          <TranscriptPanel messages={state.messages} />
         </div>
         <div style={{ width: 260, borderLeft: "1px solid #ddd", overflowY: "auto", padding: 8 }}>
-          <InsightPanel insights={insights} />
+          <InsightPanel insights={state.insights} />
         </div>
       </div>
     </div>
