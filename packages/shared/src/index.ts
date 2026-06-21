@@ -1,3 +1,16 @@
 // @ai-panel/shared — 共享类型、Schema、常量
-// 具体内容将在 Task 02 中实现
-export {};
+export {
+  DiscussionStatus,
+  DiscussionPhase,
+  ParticipantRole,
+  ParticipantStatus,
+  DiscussionEventType,
+} from "./constants.js";
+
+export type {
+  DiscussionStatus as TDiscussionStatus,
+  DiscussionPhase as TDiscussionPhase,
+  ParticipantRole as TParticipantRole,
+  ParticipantStatus as TParticipantStatus,
+  DiscussionEventType as TDiscussionEventType,
+} from "./types.js";
