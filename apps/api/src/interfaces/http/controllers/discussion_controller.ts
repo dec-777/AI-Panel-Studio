@@ -19,13 +19,13 @@ import { FixedClock } from "../../../../tests/fakes/fixed_clock.js";
 import { DeterministicIdGenerator } from "../../../../tests/fakes/deterministic_id_generator.js";
 import { sseManager } from "../../../infrastructure/events/sse/sse_connection_manager.js";
 
-// Shared instances — all requests use the same in-memory store
-const c = new FixedClock(new Date("2026-06-21T12:00:00.000Z"));
-const ig = new DeterministicIdGenerator("api");
-const discRepo = new InMemoryDiscussionRepository();
-const partRepo = new InMemoryParticipantRepository();
-const msgRepo = new InMemoryMessageRepository();
-const insRepo = new InMemoryInsightRepository();
+// Shared instances — published for seed loading
+export const c = new FixedClock(new Date("2026-06-21T12:00:00.000Z"));
+export const ig = new DeterministicIdGenerator("api");
+export const discRepo = new InMemoryDiscussionRepository();
+export const partRepo = new InMemoryParticipantRepository();
+export const msgRepo = new InMemoryMessageRepository();
+export const insRepo = new InMemoryInsightRepository();
 const eventPub = new FakeEventPublisher();
 const runner = new FakeOrchestratorRunner();
 const lineupGen = new FakeLineupGenerator();
