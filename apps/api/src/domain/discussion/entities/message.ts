@@ -36,11 +36,8 @@ export class Message {
   public readonly createdAt: Date;
 
   private constructor(input: CreateMessageInput) {
-    // 内容校验委托给 MessageContent
-    const mc =
-      input.speakerRole === ParticipantRole.expert
-        ? MessageContent.createForExpert(input.content)
-        : MessageContent.create(input.content);
+    // 内容校验委托给 MessageContent（专家发言也使用通用校验，不再硬性限制句数）
+    const mc = MessageContent.create(input.content);
 
     this.id = input.idGen.next();
     this.discussionId = input.discussionId;
