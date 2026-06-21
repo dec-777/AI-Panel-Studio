@@ -4,6 +4,7 @@ export function ParticipantStatusPanel({ participants }: { participants: any[] }
   return (
     <div>
       <h4 style={{ margin: "0 0 8px" }}>嘉宾状态</h4>
+      {console.log("[PANEL] render", participants.map((p: any) => ({ id: p.id, status: p.status })))}
       {participants.map((p: any) => (
         <div key={p.id} style={{ border: `1px solid ${p.color || "#ccc"}`, borderRadius: 6, padding: 6, marginBottom: 6, fontSize: 13 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
