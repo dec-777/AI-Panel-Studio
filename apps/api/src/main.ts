@@ -8,15 +8,15 @@ import { discRepo, partRepo } from "./interfaces/http/controllers/discussion_con
 const app = express();
 const PORT = process.env.API_PORT || 3000;
 
-// 启动时初始化 SQLite + 种子数据 + 预加载到 InMemory
+// 启动时初始化 SQLite + 种子数据 + 预加载到 InMemory（必须 await 等待实体创建完成）
 getDb();
 seedSqlite();
-preloadIntoMemory(discRepo as any, partRepo as any);
+preloadIntoMemory(discRepo as any, partRepo as any).then(() => {
+  app.use(cors());
+  app.use(express.json());
+  app.use("/api", createDiscussionRoutes());
 
-app.use(cors());
-app.use(express.json());
-app.use("/api", createDiscussionRoutes());
-
-app.listen(PORT, () => {
-  console.log(`🎙️  AI Panel Studio API running at http://localhost:${PORT}`);
+  app.listen(PORT, () => {
+    console.log(`🎙️  AI Panel Studio API running at http://localhost:${PORT}`);
+  });
 });

@@ -75,13 +75,23 @@ export function seedSqlite(): void {
 }
 
 /** 向 InMemory 仓库预加载预设数据（服务器运行时使用） */
-export function preloadIntoMemory(discRepo: InMemoryDiscussionRepository, partRepo: InMemoryParticipantRepository): void {
-  const now = new Date().toISOString();
+export async function preloadIntoMemory(discRepo: InMemoryDiscussionRepository, partRepo: InMemoryParticipantRepository): Promise<void> {
+  const { DiscussionSession } = await import("../src/domain/discussion/entities/discussion_session.js");
+  const { Participant } = await import("../src/domain/discussion/entities/participant.js");
+  const { FixedClock } = await import("../tests/fakes/fixed_clock.js");
+  const clock = new FixedClock(new Date());
+
   for (const disc of PRESET_DISCUSSIONS) {
-    discRepo.save({ id: disc.id, topic: disc.topic, expertCount: disc.expertCount, status: "preparing", phase: null, messageCount: 0, createdAt: now, updatedAt: now });
-    // Save host as plain object
-    partRepo.save({ id: `${disc.id}-host`, discussionId: disc.id, role: "host", name: disc.host.name, profession: disc.host.profession, title: disc.host.title, stance: disc.host.stance, color: disc.host.color, status: "idle", focusSummary: null, sortOrder: 0, createdAt: now });
-    disc.experts.forEach((ex, i) => { partRepo.save({ id: `${disc.id}-exp-${i + 1}`, discussionId: disc.id, role: "expert", name: ex.name, profession: ex.profession, title: ex.title, stance: ex.stance, color: ex.color, status: "idle", focusSummary: null, sortOrder: i + 1, createdAt: now }); });
+    // 创建 DiscussionSession 实体（含 .start() / .incrementMessageCount() 等方法）
+    const ds = DiscussionSession.create({ topic: disc.topic, expertCount: disc.expertCount, clock, idGen: { next: () => disc.id } });
+    await discRepo.save(ds);
+    // 创建 Host + Expert Participant 实体（含 .markPreparing() / .markSpeaking() 等方法）
+    const host = Participant.createHost({ discussionId: disc.id, name: disc.host.name, profession: disc.host.profession, title: disc.host.title, stance: disc.host.stance, color: disc.host.color, sortOrder: 0, clock, idGen: { next: () => `${disc.id}-host` } });
+    await partRepo.save(host);
+    for (const [i, ex] of disc.experts.entries()) {
+      const expert = Participant.createExpert({ discussionId: disc.id, name: ex.name, profession: ex.profession, title: ex.title, stance: ex.stance, color: ex.color, sortOrder: i + 1, clock, idGen: { next: () => `${disc.id}-exp-${i + 1}` } });
+      await partRepo.save(expert);
+    }
   }
-  console.log(`💾 InMemory 已预加载 ${PRESET_DISCUSSIONS.length} 条预设讨论`);
+  console.log(`💾 InMemory 已预加载 ${PRESET_DISCUSSIONS.length} 条预设讨论（含实体方法）`);
 }
