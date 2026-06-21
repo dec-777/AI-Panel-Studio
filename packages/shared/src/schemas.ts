@@ -38,7 +38,7 @@ const ActionEnum = z.enum([
 ]);
 
 export const OrchestratorDecisionSchema = z.object({
-  nextSpeakerId: z.string().min(1),
+  nextSpeakerId: z.string().min(1).nullable(),
   action: ActionEnum,
   reasonPublic: z.string().min(1),
   shouldEnd: z.boolean(),
@@ -55,7 +55,8 @@ export const InsightExtractionResultSchema = z.object({
 
 export const CreateDiscussionSchema = z.object({
   topic: z.string().min(1, "讨论话题不能为空"),
-  expertCount: z.number().int().min(2).max(6).optional(),
+  // 范围 2-6 由 ExpertCount 领域值对象校验，Schema 只保证结构（整数）
+  expertCount: z.number().int().optional(),
 });
 
 export const StartDiscussionSchema = z.object({});

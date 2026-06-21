@@ -41,6 +41,17 @@ describe("OrchestratorDecision schema", () => {
     ).not.toThrow();
   });
 
+  it("accepts null nextSpeakerId per SPEC type contract", () => {
+    expect(() =>
+      OrchestratorDecisionSchema.parse({
+        nextSpeakerId: null,
+        action: "end_discussion",
+        reasonPublic: "讨论已充分",
+        shouldEnd: true,
+      })
+    ).not.toThrow();
+  });
+
   it("rejects missing nextSpeakerId", () => {
     expect(() =>
       OrchestratorDecisionSchema.parse({
