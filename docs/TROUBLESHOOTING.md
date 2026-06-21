@@ -380,9 +380,54 @@ case "participants_loaded":
   return { ...state, participants: [...existing, ...filteredNew] };
 ```
 
+### 调试过程（人机交互）
+
+**第一轮**：添加 `console.log` 到 `useDiscussionEvents` hook：
+```
+[SSE] agent_status_update {participantId: 'seed-001-exp-1', status: 'preparing', ...}
+[SSE] agent_status_update {participantId: 'seed-001-exp-1', status: 'idle'}
+```
+→ 确认 SSE 事件**已到达前端**，排除网络/服务端问题。
+
+**第二轮**：添加 `[REDUCER]` 日志到 `studioReducer`：
+```
+[REDUCER] status_update {participantId: 'seed-001-exp-1', status: 'preparing', found: true, total: 5}
+[REDUCER] status_update {participantId: 'seed-001-exp-1', status: 'idle', found: true, total: 5}
+```
+→ 确认 reducer **正常匹配参与者**并创建新 state。
+
+**第三轮**：添加 `[PANEL]` 日志到 `ParticipantStatusPanel`：
+```
+[PANEL] render (5) [{…}, {…}, {…}, {…}, {…}]
+```
+→ 确认组件**正常重渲染**，但对象被浏览器折叠，看不到 status 具体值。
+
+**第四轮**：展开日志显示实际 status：
+```
+[PANEL] seed-002-exp-1 → idle
+[PANEL] seed-002-exp-1 → preparing    ← 更新成功！
+[PANEL] seed-002-exp-1 → idle         ← 瞬间恢复
+```
+→ 真相大白：状态**确实在更新**，但 `preparing → idle` 在同一帧内完成（无延迟），人眼看不到"准备中"的瞬间。
+
+### 根因总结
+
+三层问题：
+
+| 层 | 问题 | 修复 |
+|:--|------|------|
+| 后端 | `agent_status_update` 未通过 `sseManager` 推送 | Controller 手动调用 `sseManager.publish()` |
+| 前端 | `state.participants.push()` 直接变异 reducer 状态 | 改用 `dispatch({ type: "participants_loaded" })` 不可变加载 |
+| 交互 | `preparing → idle` 在同一帧完成，肉眼不可见 | 添加 `speaking` 状态 + 500ms/2s 延迟，形成可见的状态流转 |
+
 ### 修复 Commit
 
 ```
 fix: push agent_status_update via SSE for real-time participant status
 fix: use immutable dispatch for participant loading to fix real-time status updates
+fix: add visible speaking status with delays between state transitions
 ```
+
+### 关键教训
+
+调试实时 UI 问题时，**不要在不确定的地方猜测**。正确的做法是逐层添加日志（网络层 → reducer → 组件），用数据说话，直到找到真正的瓶颈。本次从 SSE 连接 → reducer 匹配 → 组件重渲染 → 状态值确认，四步定位到根因是"交互可见性"而非"代码逻辑错误"。
