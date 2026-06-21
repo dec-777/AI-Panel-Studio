@@ -38,17 +38,19 @@ describe("FixedClock", () => {
 
   it("does not depend on real current time", () => {
     const past = new Date("2020-01-01T00:00:00.000Z");
-    const clock = new FixedClock(past);
+    const future = new Date("2030-12-31T23:59:59.000Z");
 
-    const now = clock.now();
-    const realNow = new Date();
+    const pastClock = new FixedClock(past);
+    const futureClock = new FixedClock(future);
 
-    // 固定时钟的时间与真实时间无关
-    expect(now).toEqual(past);
-    // 与真实当前时间的差值应显著大于 0（我们不关心具体差值）
-    expect(Math.abs(realNow.getTime() - past.getTime())).toBeGreaterThan(
-      365 * 24 * 3600 * 1000
-    );
+    // 每个 FixedClock 返回自己的时间，与真实当前时间无关
+    expect(pastClock.now()).toEqual(past);
+    expect(futureClock.now()).toEqual(future);
+    // 两个时钟返回不同的时间
+    expect(pastClock.now().getTime()).not.toBe(futureClock.now().getTime());
+    // 两个时钟独立运作，互不影响
+    expect(pastClock.now()).toEqual(past);
+    expect(futureClock.now()).toEqual(future);
   });
 
   it("returns a new Date instance each call (immutability)", () => {
@@ -82,6 +84,18 @@ describe("DeterministicIdGenerator", () => {
     expect(gen1.next()).toBe(gen2.next());
     expect(gen1.next()).toBe(gen2.next());
     expect(gen1.next()).toBe(gen2.next());
+  });
+
+  it("does not produce UUID-format output", () => {
+    // UUID 格式: 8-4-4-4-12 十六进制字符（含连字符）
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const gen = new DeterministicIdGenerator("disc");
+
+    for (let i = 0; i < 100; i++) {
+      const id = gen.next();
+      expect(id).not.toMatch(uuidPattern);
+    }
   });
 
   it("isolates sequences by prefix", () => {
