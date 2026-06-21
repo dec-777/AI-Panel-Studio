@@ -32,6 +32,8 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
   if (host) { await new Promise(r => setTimeout(r, 2000)); sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } }); }
 
   // Step 2: 专家 18 轮发言
+  const disc = await discRepo.findById(discussionId);
+  const topic = (disc as any)?.topic ?? "这个话题";
   const experts = participants.filter((p: any) => p.role === "expert");
   const expertIds = experts.map((p: any) => p.id);
   const policy = new SpeakerSelectionPolicy();
@@ -60,14 +62,38 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     if (result.message) sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
     await new Promise(r => setTimeout(r, 2000));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
+
+    // 每 5 轮主持人深度追问
+    if ((turn + 1) % 5 === 0 && host && previousSpeakerInfos.length >= 2) {
+      await new Promise(r => setTimeout(r, 1500));
+      const recent = previousSpeakerInfos.slice(-3).map(p => p.name).join("、");
+      const question = `好的，感谢几位的精彩发言。刚才${recent}分别从不同角度谈了他们的看法，我想追问一个更深入的问题：各位觉得${topic}在未来三到五年内，最可能被忽视的风险是什么？`;
+      const qMsg = Message.create({ discussionId, participantId: host.id, speakerRole: "host" as any, speakerName: host.name, speakerTitle: host.title ?? "", speakerProfession: host.profession ?? "", color: host.color, content: question, clock: c, idGen: getIdGen() });
+      await msgRepo.append(qMsg);
+      sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
+      await new Promise(r => setTimeout(r, 500));
+      sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
+      sseManager.publish(discussionId, { type: "message_created", payload: { message: qMsg } });
+      await new Promise(r => setTimeout(r, 2000));
+      sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } });
+    }
   }
 
-  // Step 3: 总结 + 结束
-  await new Promise(r => setTimeout(r, 1500));
-  if (host) { sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } }); await new Promise(r => setTimeout(r, 500)); sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } }); }
-  const disc = await discRepo.findById(discussionId);
+  // Step 3: 过渡性总结 + 结束
+  await new Promise(r => setTimeout(r, 2000));
+  if (host) {
+    sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
+    await new Promise(r => setTimeout(r, 500));
+    sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
+    const transition = `好的，非常感谢各位专家今天围绕"${topic}"展开的深入讨论。我们听到了来自不同视角的真知灼见，现在让我来做最后的总结。`;
+    const tMsg = Message.create({ discussionId, participantId: host.id, speakerRole: "host" as any, speakerName: host.name, speakerTitle: host.title ?? "", speakerProfession: host.profession ?? "", color: host.color, content: transition, clock: c, idGen: getIdGen() });
+    await msgRepo.append(tMsg);
+    sseManager.publish(discussionId, { type: "message_created", payload: { message: tMsg } });
+    await new Promise(r => setTimeout(r, 2000));
+    sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } });
+  }
   const allMsgs = await msgRepo.findByDiscussionId(discussionId);
-  const summaryText = await getSummaryGen().generateSummary({ topic: (disc as any)?.topic ?? "", transcript: allMsgs.map((m: any) => ({ speakerName: m.speakerName, speakerRole: m.speakerRole, content: m.content })), consensus: [], disagreements: [] });
+  const summaryText = await getSummaryGen().generateSummary({ topic, transcript: allMsgs.map((m: any) => ({ speakerName: m.speakerName, speakerRole: m.speakerRole, content: m.content })), consensus: [], disagreements: [] });
   const summaryMsg = Message.create({ discussionId, participantId: host?.id ?? "host", speakerRole: "host" as any, speakerName: host?.name ?? "主持人", speakerTitle: host?.title ?? "", speakerProfession: host?.profession ?? "", color: host?.color ?? "#7C3AED", content: summaryText, clock: c, idGen: getIdGen() });
   await msgRepo.append(summaryMsg);
   sseManager.publish(discussionId, { type: "discussion_summary", payload: { message: summaryMsg } });
