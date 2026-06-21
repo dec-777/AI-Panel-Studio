@@ -23,7 +23,7 @@ export class ExtractInsightsUseCase {
   async execute(discussionId: string): Promise<{ consensus: string[]; disagreements: string[] }> {
     const messages = await this.messageRepo.findByDiscussionId(discussionId);
     const transcript = messages.map(m => ({
-      id: m.id, participantId: m.participantId, speakerRole: m.speakerRole, content: m.content, stance: (m as any).stance ?? "",
+      id: m.id, participantId: m.participantId, speakerRole: m.speakerRole, speakerName: (m as any).speakerName ?? "", content: m.content, stance: (m as any).stance ?? "",
     }));
 
     const raw = await this.insightExtractor.extract(transcript);
