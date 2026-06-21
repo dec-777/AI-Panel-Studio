@@ -36,7 +36,7 @@ function ParticipantCard({ p, label }: { p: any; label?: string }) {
         <strong>{p.name}</strong>
       </div>
       <div style={{ fontSize: 14, color: "#555" }}>{p.profession} · {p.title}</div>
-      <div style={{ fontSize: 13, color: "#777", marginTop: 4 }}>立场：{p.stance}</div>
+      {p.role !== "host" && <div style={{ fontSize: 13, color: "#777", marginTop: 4 }}>立场：{p.stance}</div>}
     </div>
   );
 }
