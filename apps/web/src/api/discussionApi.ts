@@ -17,3 +17,21 @@ export async function createDiscussion(topic: string, expertCount: number) {
   }
   return res.json();
 }
+
+export async function fetchDiscussionDetail(id: string) {
+  const res = await fetch(`${BASE}/discussions/${id}`);
+  if (!res.ok) throw new Error("获取讨论详情失败");
+  return res.json();
+}
+
+export async function startDiscussion(id: string) {
+  const res = await fetch(`${BASE}/discussions/${id}/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  if (!res.ok) throw new Error("启动讨论失败");
+  return res.json();
+}
+
+export async function endDiscussion(id: string) {
+  const res = await fetch(`${BASE}/discussions/${id}/end`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  if (!res.ok) throw new Error("结束讨论失败");
+  return res.json();
+}
