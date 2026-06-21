@@ -9,12 +9,12 @@ export function InsightPanel({ insights }: { insights: any }) {
       <div style={{ marginBottom: 12 }}>
         <strong style={{ color: "#059669" }}>✅ 共识</strong>
         {c.length === 0 && <p style={{ color: "#888", fontSize: 13 }}>暂无共识</p>}
-        {c.map((item: any, i: number) => <div key={i} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px solid #eee" }}>{item.content}</div>)}
+        {c.map((item: any, i: number) => <div key={i} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px solid #eee" }}>{item.content ?? item}</div>)}
       </div>
       <div>
         <strong style={{ color: "#DC2626" }}>⚡ 分歧</strong>
         {d.length === 0 && <p style={{ color: "#888", fontSize: 13 }}>暂无分歧</p>}
-        {d.map((item: any, i: number) => <div key={i} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px solid #eee" }}>{item.content}</div>)}
+        {d.map((item: any, i: number) => <div key={i} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px solid #eee" }}>{item.content ?? item}</div>)}
       </div>
     </div>
   );
