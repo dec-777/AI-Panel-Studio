@@ -63,6 +63,17 @@ export class DiscussionController {
       const uc = new StartDiscussionUseCase(discRepo, partRepo, startPolicy, eventPub, runner, c);
       const result = await uc.execute(req.params.id);
       sseManager.publish(req.params.id, { type: "discussion_started", payload: result });
+
+      // 自动运行 opening turn，生成主持人开场
+      const { RunDiscussionTurnUseCase } = await import("../../../application/discussion/use_cases/run_discussion_turn_use_case.js");
+      const { FakeSpeechGenerator } = await import("../../../application/discussion/ports/speech_generator_port.js");
+      const ig2 = new DeterministicIdGenerator("msg");
+      const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, new FakeSpeechGenerator(), eventPub, c, ig2);
+      const opening = await turnUC.executeOpening();
+      if (opening.message) {
+        sseManager.publish(req.params.id, { type: "message_created", payload: { message: opening.message } });
+      }
+
       res.json(result);
     } catch (e: any) {
       if (e.message?.includes("不存在")) return res.status(404).json({ error: e.message });

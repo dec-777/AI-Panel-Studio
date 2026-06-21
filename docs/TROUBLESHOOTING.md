@@ -113,3 +113,76 @@ const BASE = "http://localhost:3000/api";
 需要后端配置 CORS 允许前端域名 → main.ts 中 app.use(cors()) 已处理
 但如果后端没启动，fetch 无法连接 → Failed to fetch
 ```
+
+---
+
+## 4. 进入演播厅后无实时发言，讨论不推进
+
+### 现象
+
+阵容确认后进入演播厅，页面停留在初始状态，没有主持人开场，没有专家发言。
+
+### 原因
+
+**Orchestrator 循环未实现。** 当前系统中：
+
+| 组件 | 状态 | 说明 |
+|------|:--:|------|
+| `RunDiscussionTurnUseCase.executeOpening()` | ✅ 已实现 | 生成主持人开场发言 |
+| `RunDiscussionTurnUseCase.executeExpertTurn()` | ✅ 已实现 | 生成专家发言 |
+| `FakeOrchestratorRunner` | ⚠️ 仅记录状态 | 不会自动调用 turn |
+| 真实 Orchestrator 循环 | ❌ 未实现 | 无人调用 executeOpening/executeExpertTurn |
+
+`StartDiscussionUseCase` 启动讨论后调用了 `orchestratorRunner.start(discussionId)`，但 `FakeOrchestratorRunner` 只是设置了一个 running 标记，**不会自动循环推进讨论**。因此演播厅页面虽然能连接 SSE，但永远等不到 `message_created` 事件。
+
+### 修复方向
+
+需要在 `StartDiscussionUseCase` 启动讨论后，由 `OrchestratorRunnerPort` 的真实实现负责循环调用 turn：
+
+```ts
+// 伪代码：真实 OrchestratorRunner 应该做的事
+async run(discussionId) {
+  await executeOpening();     // 主持人开场
+  while (!shouldEnd) {
+    await executeExpertTurn(); // 专家发言
+    await extractInsights();   // 提炼共识分歧
+  }
+  await generateSummary();     // 总结结束
+}
+```
+
+或者在 Controller 中 `start` 之后手动触发一轮 opening（临时方案）。
+
+---
+
+## 5. 嘉宾阵容生成两次 / 重复创建
+
+### 现象
+
+点击"生成嘉宾阵容"后，偶尔出现两次讨论创建。
+
+### 原因
+
+可能原因（按概率排序）：
+
+| # | 原因 | 说明 |
+|:--|------|------|
+| 1 | **React StrictMode 双重挂载** | `main.tsx` 中 `<React.StrictMode>` 在开发模式下会故意挂载→卸载→再挂载组件，导致某些 effect 执行两次 |
+| 2 | **按钮未防重复点击** | `CreateDiscussionForm` 中 `loading` 状态控制 `disabled`，但异步操作期间用户可能快速双击 |
+| 3 | **浏览器扩展 / 网络重试** | 部分浏览器会在请求失败时自动重试 |
+
+### 修复建议
+
+1. 在 `CreateDiscussionForm` 的 `handleSubmit` 中增加防抖锁：
+
+```ts
+const [submitting, setSubmitting] = useState(false);
+async function handleSubmit(e) {
+  e.preventDefault();
+  if (submitting) return;          // 防止重复提交
+  setSubmitting(true);
+  // ... existing logic
+}
+```
+
+2. 或移除 `React.StrictMode`（仅影响开发环境，生产环境无此问题）

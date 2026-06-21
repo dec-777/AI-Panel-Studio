@@ -14,6 +14,7 @@ export function CreateDiscussionForm({ onBack, onLineupReady }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;  // 防止重复提交
     if (!topic.trim()) { setError("请输入讨论话题"); return; }
     setError(""); setLoading(true);
     try {
