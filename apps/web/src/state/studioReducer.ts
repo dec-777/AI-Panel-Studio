@@ -28,7 +28,20 @@ export function studioReducer(state: StudioState, event: { type: string; payload
       };
     }
     case "insights_updated": {
-      return { ...state, insights: event.payload };
+      // 累积共识和分歧，按内容去重，新内容追加到末尾
+      const newConsensus = (event.payload?.consensus ?? []).filter(
+        (c: any) => !state.insights.consensus.some((e: any) => (e.content ?? e) === (c.content ?? c))
+      );
+      const newDisagreements = (event.payload?.disagreements ?? []).filter(
+        (d: any) => !state.insights.disagreements.some((e: any) => (e.content ?? e) === (d.content ?? d))
+      );
+      return {
+        ...state,
+        insights: {
+          consensus: [...state.insights.consensus, ...newConsensus],
+          disagreements: [...state.insights.disagreements, ...newDisagreements],
+        },
+      };
     }
     case "discussion_summary": {
       const summary = event.payload?.message ?? event.payload;
