@@ -11,6 +11,8 @@ import {
 } from "../../../infrastructure/composition/discussion_module.js";
 import { ExtractInsightsUseCase } from "../use_cases/extract_insights_use_case.js";
 import { FakeInsightExtractor } from "../ports/insight_extractor_port.js";
+import { DeepseekInsightExtractor } from "../../../infrastructure/llm/deepseek/deepseek_insight_extractor.js";
+import { DeepseekClient } from "../../../infrastructure/llm/deepseek/deepseek_client.js";
 import { FakeSchemaValidator } from "../ports/schema_validator_port.js";
 import { InsightGroundingPolicy } from "../../../domain/discussion/services/insight_grounding_policy.js";
 
@@ -69,7 +71,12 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
 
     // 每 3 轮提取共识分歧
     if ((turn + 1) % 3 === 0) {
-      const insightUC = new ExtractInsightsUseCase(msgRepo, insRepo, new FakeInsightExtractor(), new FakeSchemaValidator(), new InsightGroundingPolicy(), eventPub);
+      // API 模式用 DeepSeek 实时分析，Fake 模式用硬编码模板
+      const isApiMode = typeof speechGen.generateHostProbing === "function";
+      const extractor = isApiMode
+        ? new DeepseekInsightExtractor(new DeepseekClient(process.env.DEEPSEEK_API_KEY || "", 15000))
+        : new FakeInsightExtractor();
+      const insightUC = new ExtractInsightsUseCase(msgRepo, insRepo, extractor, new FakeSchemaValidator(), new InsightGroundingPolicy(), eventPub);
       const insights = await insightUC.execute(discussionId);
       sseManager.publish(discussionId, { type: "insights_updated", payload: { consensus: insights.consensus, disagreements: insights.disagreements } });
     }
