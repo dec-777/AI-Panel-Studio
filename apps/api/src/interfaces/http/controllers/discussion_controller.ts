@@ -3,6 +3,7 @@ import { DiscussionPresenter } from "../presenters/discussion_presenter.js";
 import { CreateDiscussionAndGenerateLineupUseCase } from "../../../application/discussion/use_cases/create_discussion_and_generate_lineup_use_case.js";
 import { StartDiscussionUseCase } from "../../../application/discussion/use_cases/start_discussion_use_case.js";
 import { EndDiscussionManuallyUseCase } from "../../../application/discussion/use_cases/end_discussion_manually_use_case.js";
+import { Message } from "../../../domain/discussion/entities/message.js";
 import { InMemoryDiscussionRepository } from "../../../../tests/fakes/repositories/in_memory_discussion_repository.js";
 import { InMemoryParticipantRepository } from "../../../../tests/fakes/repositories/in_memory_participant_repository.js";
 import { InMemoryMessageRepository } from "../../../../tests/fakes/repositories/in_memory_message_repository.js";
@@ -111,22 +112,40 @@ export class DiscussionController {
         sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } });
       }
 
-      // Step 2: 专家轮流发言（复用已获取的 participants）
+      // Step 2: 专家多轮发言（18 轮，智能选择避免机械顺序）
       const experts = participants.filter((p: any) => p.role === "expert");
       const expertIds = experts.map((p: any) => p.id);
       const policy = new SpeakerSelectionPolicy();
+      const recentSpeakers: string[] = [];
 
-      for (let turn = 0; turn < 5; turn++) {
-        // 每轮间隔 1s，让前端有时间渲染
+      for (let turn = 0; turn < 18; turn++) {
         await new Promise(r => setTimeout(r, 1000));
 
-        const candidateId = expertIds[turn % expertIds.length];
+        // 智能选择：优先选最近未发言的专家，避免机械轮流
+        const eligible = expertIds.filter(id => {
+          const last2 = recentSpeakers.slice(-2);
+          return !last2.includes(id); // 最近 2 轮未发言
+        });
+        // 如果所有专家都被过滤（只有 1-2 个专家），放宽限制
+        const pool = eligible.length > 0 ? eligible : expertIds;
+        // 随机选择 + SpeakerSelectionPolicy 校验
+        const shuffled = [...pool].sort(() => Math.random() - 0.5);
+        let candidateId = shuffled[0];
+        for (const id of shuffled) {
+          const check = policy.check(expertIds, recentSpeakers, id);
+          if (check.allowed) { candidateId = id; break; }
+        }
+
         const speaker = experts.find((p: any) => p.id === candidateId);
         if (!speaker) continue;
+        recentSpeakers.push(candidateId);
 
         // ① 准备中
         sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "preparing" } });
         await new Promise(r => setTimeout(r, 500));
+
+        // ② 发言中
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "speaking" } });
 
         const decision = new FakeOrchestratorDecision({
           nextSpeakerId: candidateId,
@@ -134,18 +153,44 @@ export class DiscussionController {
           reasonPublic: `第 ${turn + 1} 轮发言`,
           shouldEnd: false,
         });
-
-        // ② 发言中
-        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "speaking" } });
-
         const expertUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, new DeterministicIdGenerator(`et${turn}`), decision, policy);
         const result = await expertUC.executeExpertTurn(discussionId);
         if (result.message) {
           sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
         }
-        // ③ 显示发言 2s 后恢复待机
+        // ③ 显示 2s 后恢复待机
         await new Promise(r => setTimeout(r, 2000));
         sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
+      }
+
+      // Step 3: 主持人总结 + 结束讨论
+      await new Promise(r => setTimeout(r, 1500));
+      if (host) {
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
+        await new Promise(r => setTimeout(r, 500));
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
+      }
+      const disc = await discRepo.findById(discussionId);
+      const allMsgs = await msgRepo.findByDiscussionId(discussionId);
+      const summaryText = await summaryGen.generateSummary({
+        topic: (disc as any)?.topic ?? "",
+        transcript: allMsgs.map((m: any) => ({ speakerName: m.speakerName, speakerRole: m.speakerRole, content: m.content })),
+        consensus: [],
+        disagreements: [],
+      });
+      const summaryMsg = Message.create({
+        discussionId, participantId: host?.id ?? "host",
+        speakerRole: "host" as any, speakerName: host?.name ?? "主持人",
+        speakerTitle: host?.title ?? "", speakerProfession: host?.profession ?? "",
+        color: host?.color ?? "#7C3AED", content: summaryText,
+        clock: c, idGen: new DeterministicIdGenerator("sum"),
+      });
+      await msgRepo.append(summaryMsg);
+      sseManager.publish(discussionId, { type: "discussion_summary", payload: { message: summaryMsg } });
+      sseManager.publish(discussionId, { type: "discussion_ended", payload: { discussionId, status: "ended" } });
+      if (host) {
+        await new Promise(r => setTimeout(r, 2000));
+        sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } });
       }
     } catch (e: any) {
       if (e.message?.includes("不存在")) return res.status(404).json({ error: e.message });
