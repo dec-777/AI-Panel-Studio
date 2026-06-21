@@ -117,6 +117,7 @@ export class DiscussionController {
       const expertIds = experts.map((p: any) => p.id);
       const policy = new SpeakerSelectionPolicy();
       const recentSpeakers: string[] = [];
+      const previousSpeakerInfos: { name: string; stance: string }[] = [];
 
       for (let turn = 0; turn < 18; turn++) {
         await new Promise(r => setTimeout(r, 1000));
@@ -139,6 +140,10 @@ export class DiscussionController {
         const speaker = experts.find((p: any) => p.id === candidateId);
         if (!speaker) continue;
         recentSpeakers.push(candidateId);
+        previousSpeakerInfos.push({ name: speaker.name, stance: speaker.stance });
+        if (typeof (speechGen as any).setContext === "function") {
+          (speechGen as any).setContext({ previousSpeakers: [...previousSpeakerInfos], turnNumber: turn });
+        }
 
         // ① 准备中
         sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "preparing" } });
