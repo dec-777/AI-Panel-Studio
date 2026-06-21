@@ -186,3 +186,32 @@ async function handleSubmit(e) {
 ```
 
 2. 或移除 `React.StrictMode`（仅影响开发环境，生产环境无此问题）
+
+---
+
+## 6. 主持人开场白说了两次 /消息重复显示
+
+### 现象
+
+进入演播厅后，主持人开场白在 transcript 中出现两次。
+
+### 原因
+
+消息被双重写入 transcript：
+
+1. `StudioPage` 初始化时通过 `fetchDiscussionDetail()` 获取已有 messages，逐一 `dispatch(message_created)` 写入
+2. 同时 SSE 连接接收 `message_created` 事件，又写入一次同一消息
+
+两条路径的 message 具有相同 `id`，但 `studioReducer` 没有去重逻辑。
+
+### 修复
+
+在 `studioReducer.ts` 的 `message_created` 处理中增加去重：
+
+```ts
+case "message_created": {
+  const msg = event.payload?.message ?? event.payload;
+  if (state.messages.some((m: any) => m.id === msg.id)) return state; // 去重
+  return { ...state, messages: [...state.messages, msg] };
+}
+```

@@ -14,6 +14,8 @@ export function studioReducer(state: StudioState, event: { type: string; payload
   switch (event.type) {
     case "message_created": {
       const msg = event.payload?.message ?? event.payload;
+      // 去重：相同 id 的 message 不重复添加（SSE + detail fetch 可能同时到达）
+      if (state.messages.some((m: any) => m.id === msg.id)) return state;
       return { ...state, messages: [...state.messages, msg] };
     }
     case "agent_status_update": {
