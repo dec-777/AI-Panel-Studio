@@ -27,4 +27,35 @@ export class DeepseekSpeechGenerator implements SpeechGeneratorPort {
     const user = `话题："${input.topic}"。你是${input.expertName}，立场是"${input.stance}"。${contextHint}`;
     return this.client.chat(sys, user);
   }
+
+  async generateHostProbing(input: { topic: string; transcript: string; recentSpeakers: string }): Promise<string> {
+    const sys = `你是一位专业的圆桌讨论主持人。你的职责是保持中立，串联各方观点，提出深入追问，平衡讨论节奏。
+根据当前讨论的 transcript，提出一个有针对性的追问，引导专家们进行更深度的思想碰撞。
+追问应该：1) 回应最近的发言内容 2) 揭示观点之间的张力或联系 3) 推动讨论进入更深层次。
+只输出追问内容（1-2句话），不要加任何前缀或标记。`;
+    const user = `话题："${input.topic}"。最近发言者：${input.recentSpeakers}。
+
+当前讨论 transcript：
+${input.transcript.slice(-1500)}
+
+请根据以上内容提出一个有深度的追问：`;
+    return this.client.chat(sys, user);
+  }
+
+  async generateHostSummary(input: { topic: string; transcript: string }): Promise<string> {
+    const sys = `你是一位专业的圆桌讨论主持人。请根据完整的讨论 transcript，以自然语言进行总结收尾。
+要求：
+1. 语气像主持人在节目结尾的收场白
+2. 总结讨论中出现的核心共识和主要分歧
+3. 提炼对观众的启发
+4. 不要输出 JSON，不要列出内部调度过程，不要展示思维链
+5. 控制在 3-5 句话`;
+    const user = `话题："${input.topic}"。
+
+完整 transcript：
+${input.transcript.slice(-3000)}
+
+请进行总结收尾：`;
+    return this.client.chat(sys, user);
+  }
 }

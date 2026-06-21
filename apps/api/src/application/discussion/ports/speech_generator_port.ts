@@ -5,6 +5,8 @@ export class SpeechContext {
 export interface SpeechGeneratorPort {
   generateHostOpening(input: { topic: string; hostName: string }): Promise<string>;
   generateExpertSpeech(input: { expertName: string; stance: string; topic: string; action: string }): Promise<string>;
+  generateHostProbing?(input: { topic: string; transcript: string; recentSpeakers: string }): Promise<string>;
+  generateHostSummary?(input: { topic: string; transcript: string }): Promise<string>;
   setContext?(ctx: SpeechContext): void;
 }
 
