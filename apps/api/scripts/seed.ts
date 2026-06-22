@@ -75,8 +75,15 @@ export function seedSqlite(): void {
     console.log(`🧹 已清理 ${nonSeedIds.length} 条非 DEMO 讨论`);
   }
 
-  const count = (db.prepare("SELECT COUNT(*) as c FROM discussions").get() as { c: number }).c;
-  if (count >= 5) { console.log(`📋 SQLite 已有 ${count} 条讨论，跳过 seed`); return; }
+  // 重置所有 seed 讨论为初始状态
+  for (const disc of PRESET_DISCUSSIONS) {
+    db.prepare("DELETE FROM messages WHERE discussion_id = ?").run(disc.id);
+    db.prepare("DELETE FROM discussion_events WHERE discussion_id = ?").run(disc.id);
+    db.prepare("DELETE FROM discussion_insights WHERE discussion_id = ?").run(disc.id);
+    db.prepare("DELETE FROM participants WHERE discussion_id = ?").run(disc.id);
+  }
+  db.prepare("DELETE FROM discussions WHERE id LIKE 'seed-%'").run();
+  console.log("🧹 已重置所有 DEMO 讨论");
 
   console.log("🌱 正在向 SQLite 写入预设数据...");
   const now = new Date().toISOString();
