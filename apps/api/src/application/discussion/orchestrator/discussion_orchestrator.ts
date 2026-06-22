@@ -68,8 +68,8 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     await new Promise(r => setTimeout(r, 2000));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
 
-    // 每轮发言后提取共识分歧，基于全部发言
-    {
+    // 每 3 轮发言后提取共识分歧，基于全部发言
+    if ((turn + 1) % 3 === 0) {
       const isApiMode = typeof speechGen.generateHostProbing === "function";
       const extractor = isApiMode
         ? new DeepseekInsightExtractor(new DeepseekClient(process.env.DEEPSEEK_API_KEY || "", 15000))
