@@ -9,21 +9,20 @@ export function TranscriptPanel({ messages }: { messages: any[] }) {
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   useEffect(() => {
-    if (messages.length > prevCount.current) {
-      // 只标记增量消息为新的，初始加载后 prevCount=0 的消息不算
-      const startIdx = prevCount.current > 0 ? prevCount.current : messages.length;
-      for (let i = startIdx; i < messages.length; i++) {
+    const added = messages.length - prevCount.current;
+    // 仅当增量 ≤3 条时才打打字机动画（初始加载 >3 条跳过）
+    if (added > 0 && added <= 3) {
+      for (let i = prevCount.current; i < messages.length; i++) {
         const id = messages[i].id;
         setNewIds(prev => new Set(prev).add(id));
         const tid = setTimeout(() => {
           setNewIds(prev => { const s = new Set(prev); s.delete(id); return s; });
           timers.current.delete(id);
-        }, 800);
+        }, 1000);
         timers.current.set(id, tid);
       }
-      prevCount.current = messages.length;
     }
-    // 切换讨论时重置
+    prevCount.current = messages.length;
     if (messages.length === 0) prevCount.current = 0;
     return () => { timers.current.forEach(t => clearTimeout(t)); timers.current.clear(); };
   }, [messages]);
