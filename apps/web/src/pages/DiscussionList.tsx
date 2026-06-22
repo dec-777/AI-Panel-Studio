@@ -18,7 +18,14 @@ export function DiscussionList({ onJoin, onCreateNew, joining }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = () => fetchDiscussions().then(d => { setDiscussions(d.items || []); setError(""); }).catch(() => setError("加载失败")).finally(() => setLoading(false));
+  const load = () => fetchDiscussions().then(d => {
+    const items = d.items || [];
+    const demos = items.filter((i: any) => i.id.startsWith("seed-"));
+    const userDiscs = items.filter((i: any) => !i.id.startsWith("seed-"));
+    userDiscs.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    setDiscussions([...demos, ...userDiscs]);
+    setError("");
+  }).catch(() => setError("加载失败")).finally(() => setLoading(false));
 
   useEffect(() => { load(); const t = setInterval(load, 3000); return () => clearInterval(t); }, []);
 
