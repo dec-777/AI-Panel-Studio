@@ -7,7 +7,7 @@ import { DeterministicIdGenerator } from "../../../../tests/fakes/deterministic_
 import { sseManager } from "../../../infrastructure/events/sse/sse_connection_manager.js";
 import type { SpeechGeneratorPort } from "../ports/speech_generator_port.js";
 import {
-  discRepo, partRepo, msgRepo, insRepo, getEventPub, getClock, getIdGen, getSummaryGen,
+  discRepo, partRepo, msgRepo, insRepo, getEventPub, getClock, getSummaryGen,
 } from "../../../infrastructure/composition/discussion_module.js";
 import { ExtractInsightsUseCase } from "../use_cases/extract_insights_use_case.js";
 import { FakeInsightExtractor } from "../ports/insight_extractor_port.js";
@@ -18,6 +18,11 @@ import { FakeSchemaValidator } from "../ports/schema_validator_port.js";
 export async function runOrchestrator(discussionId: string, speechGen: SpeechGeneratorPort) {
   const c = getClock();
   const eventPub = getEventPub();
+
+  // 讨论专属消息 ID 生成器，跳过已有消息防止碰撞
+  const msgIdGen = new DeterministicIdGenerator(`msg_${discussionId}`);
+  const existingMsgs = await msgRepo.findByDiscussionId(discussionId);
+  existingMsgs.forEach((m: any) => msgIdGen.advancePast(m.id));
 
   // 等待 1s 让前端完成 SSE 连接
   await new Promise(r => setTimeout(r, 1000));
@@ -31,7 +36,7 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     await new Promise(r => setTimeout(r, 500));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
   }
-  const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, getIdGen());
+  const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, msgIdGen);
   const opening = await turnUC.executeOpening(discussionId);
   if (opening.message) sseManager.publish(discussionId, { type: "message_created", payload: { message: opening.message } });
   if (host) { await new Promise(r => setTimeout(r, 2000)); sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } }); }
@@ -62,7 +67,7 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     await new Promise(r => setTimeout(r, 500));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "speaking" } });
     const decision = new FakeOrchestratorDecision({ nextSpeakerId: candidateId, action: "expert_reply", reasonPublic: `第 ${turn + 1} 轮发言`, shouldEnd: false });
-    const expertUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, new DeterministicIdGenerator(`et${turn}`), decision, policy);
+    const expertUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, msgIdGen, decision, policy);
     const result = await expertUC.executeExpertTurn(discussionId);
     if (result.message) sseManager.publish(discussionId, { type: "message_created", payload: { message: result.message } });
     await new Promise(r => setTimeout(r, 2000));
@@ -118,7 +123,7 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
         ];
         question = questions[Math.floor(turn / 5) % questions.length];
       }
-      const qMsg = Message.create({ discussionId, participantId: host.id, speakerRole: "host" as any, speakerName: host.name, speakerTitle: host.title ?? "", speakerProfession: host.profession ?? "", color: host.color, content: question, clock: c, idGen: getIdGen() });
+      const qMsg = Message.create({ discussionId, participantId: host.id, speakerRole: "host" as any, speakerName: host.name, speakerTitle: host.title ?? "", speakerProfession: host.profession ?? "", color: host.color, content: question, clock: c, idGen: msgIdGen });
       await msgRepo.append(qMsg);
       sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
       await new Promise(r => setTimeout(r, 500));
@@ -136,7 +141,7 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     await new Promise(r => setTimeout(r, 500));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
     const transition = `好的，非常感谢各位专家今天围绕"${topic}"展开的深入讨论。我们听到了来自不同视角的真知灼见，现在让我来做最后的总结。`;
-    const tMsg = Message.create({ discussionId, participantId: host.id, speakerRole: "host" as any, speakerName: host.name, speakerTitle: host.title ?? "", speakerProfession: host.profession ?? "", color: host.color, content: transition, clock: c, idGen: getIdGen() });
+    const tMsg = Message.create({ discussionId, participantId: host.id, speakerRole: "host" as any, speakerName: host.name, speakerTitle: host.title ?? "", speakerProfession: host.profession ?? "", color: host.color, content: transition, clock: c, idGen: msgIdGen });
     await msgRepo.append(tMsg);
     sseManager.publish(discussionId, { type: "message_created", payload: { message: tMsg } });
     await new Promise(r => setTimeout(r, 2000));
@@ -152,7 +157,7 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     // Fake 模式：模板总结
     summaryText = await (await getSummaryGen()).generateSummary({ topic, transcript: allMsgs.map((m: any) => ({ speakerName: m.speakerName, speakerRole: m.speakerRole, content: m.content })), consensus: [], disagreements: [] });
   }
-  const summaryMsg = Message.create({ discussionId, participantId: host?.id ?? "host", speakerRole: "host" as any, speakerName: host?.name ?? "主持人", speakerTitle: host?.title ?? "", speakerProfession: host?.profession ?? "", color: host?.color ?? "#7C3AED", content: summaryText, clock: c, idGen: getIdGen() });
+  const summaryMsg = Message.create({ discussionId, participantId: host?.id ?? "host", speakerRole: "host" as any, speakerName: host?.name ?? "主持人", speakerTitle: host?.title ?? "", speakerProfession: host?.profession ?? "", color: host?.color ?? "#7C3AED", content: summaryText, clock: c, idGen: msgIdGen });
   await msgRepo.append(summaryMsg);
   const discussion = await discRepo.findById(discussionId);
   if (discussion) { discussion.markEnded(c); await discRepo.save(discussion); }
