@@ -154,6 +154,8 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
   }
   const summaryMsg = Message.create({ discussionId, participantId: host?.id ?? "host", speakerRole: "host" as any, speakerName: host?.name ?? "主持人", speakerTitle: host?.title ?? "", speakerProfession: host?.profession ?? "", color: host?.color ?? "#7C3AED", content: summaryText, clock: c, idGen: getIdGen() });
   await msgRepo.append(summaryMsg);
+  const discussion = await discRepo.findById(discussionId);
+  if (discussion) { discussion.markEnded(c); await discRepo.save(discussion); }
   sseManager.publish(discussionId, { type: "discussion_summary", payload: { message: summaryMsg } });
   sseManager.publish(discussionId, { type: "discussion_ended", payload: { discussionId, status: "ended" } });
   if (host) { await new Promise(r => setTimeout(r, 2000)); sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } }); }
