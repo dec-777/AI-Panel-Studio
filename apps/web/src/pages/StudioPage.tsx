@@ -20,11 +20,22 @@ export function StudioPage({ discussionId, onBack }: Props) {
   useEffect(() => {
     fetchDiscussionDetail(discussionId).then(data => {
       setTopic(data.discussion.topic);
-      setDiscStatus(data.discussion.status);
       dispatch({ type: "discussion_started", payload: {} });
       dispatch({ type: "participants_loaded", payload: data.participants || [] });
-      data.messages?.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
+      const msgs = data.messages || [];
+      msgs.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
+      // 重新进入时检测主持人总结：最后几条 host 消息中包含总结关键词
+      const hostMsgs = msgs.filter((m: any) => m.speakerRole === "host");
+      const summaryMsg = hostMsgs.find((m: any) =>
+        m.content?.includes("总结") || m.content?.includes("感谢各位专家") || m.content?.includes("精彩的讨论") || m.content?.includes("真知灼见")
+      );
+      if (summaryMsg) {
+        dispatch({ type: "discussion_summary", payload: { message: summaryMsg } });
+        setDiscStatus("ended");
+      } else {
+        setDiscStatus(data.discussion.status);
+      }
       setLoading(false);
     }).catch(e => { setError(e.message); setLoading(false); });
   }, [discussionId]);
