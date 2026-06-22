@@ -1,81 +1,118 @@
 # AI Panel Studio — AI 圆桌讨论演播厅
 
-> 一个本地运行的 AI 多角色圆桌讨论 Web App MVP
+一个本地运行的 AI 多角色圆桌讨论 Web App MVP。输入任意话题，系统自动召集一支"虚拟智库"进行深度碰撞——主持人负责开场、追问、串联和总结，多位专家基于不同立场展开辩论，讨论过程中持续提炼共识与分歧。
 
-用户输入讨论话题和专家人数 → 后端调用 AI 模型生成主持人与专家阵容 → 前端展示嘉宾卡片 → 确认后进入演播厅 → AI 自动推进多轮讨论 → 实时展示 transcript、专家状态、共识与分歧 → 主持人总结结束。
+## 功能演示
 
----
+```
+用户输入话题 + 专家人数
+       ↓
+AI 生成 1 位主持人 + N 位专家（姓名、职业、Title、立场、专属颜色）
+       ↓
+用户确认嘉宾阵容
+       ↓
+进入演播厅 → AI 后台自动推进 18 轮专家讨论
+       ↓
+实时展示：专家状态、打字机发言、共识/分歧提炼、主持人总结
+```
 
-## V1 功能范围
+## 核心功能
 
-### ✅ 已实现
-
-- **首页讨论列表**：展示所有进行中的讨论，支持加入观察和发起新讨论
-- **新建讨论**：输入话题 + 专家人数（默认 4 人，V1 范围 2-6 人）
-- **嘉宾阵容生成**：调用 Deepseek V4 Pro 生成 1 位主持人 + N 位专家（姓名、职业、Title、立场、颜色）
-- **阵容确认页**：以卡片形式展示嘉宾，不显示原始 JSON
-- **演播厅实时讨论**：
-  - 主持人开场 → 专家多轮发言 → 主持人追问 → 过渡性总结
-  - 18 轮智能发言（非机械轮流，同一专家不连续 3 次）
-  - 专家状态实时更新（idle → preparing → speaking → idle）
-  - Transcript 实时追加
-- **实时共识与分歧**：每 3 轮从 transcript 提炼共识和分歧
-- **讨论结束**：支持自动结束和手动结束，主持人自然语言总结
-- **SQLite 持久化**：discussions、participants、messages、insights、events 五张核心表
-- **SSE 实时推送**：按 discussionId 隔离的事件流
-- **5 个预设讨论话题**：AI 取代程序员、远程办公、自动驾驶、社交媒体、核能
-- **API Key 安全**：仅在后端环境变量读取，不进入前端
-- **中文 UI + 响应式布局**：三栏布局，各区域独立滚动
-
-### ❌ V1 不做
-
-账号系统、权限系统、私有讨论、音视频直播、WebRTC、多模型路由、插件市场、重新生成阵容、手动编辑专家、Insight 历史版本化、微服务拆分、消息队列。
-
----
+| 功能 | 说明 |
+|------|------|
+| 讨论列表 | 5 条预设 DEMO + 用户创建，每 3 秒自动刷新，按状态和创建时间排序 |
+| 嘉宾生成 | Fake 模式本地生成 / API 模式调用 DeepSeek 动态生成 |
+| 演播厅 | 三栏布局：嘉宾状态 | 实时发言记录 | 共识与分歧 |
+| 专家发言 | 18 轮智能调度（非机械轮流），1-2 句精炼观点 |
+| 主持人 | 开场白、每 5 轮深度追问、过渡串联、最终总结 |
+| 实时共识分歧 | 每 3 轮提炼一次，去重累积展示，退出再进入可恢复 |
+| 打字机效果 | DeepSeek 风格逐字渐入，50ms/字 |
+| SSE 实时推送 | Server-Sent Events，专家状态和发言实时更新 |
+| SQLite 持久化 | 所有数据实时写入数据库，重启不丢失（用户讨论保留） |
+| 编排器恢复 | 讨论意外中断后，重新进入自动恢复编排器 |
 
 ## 技术栈
 
-| 层级 | 技术 |
-|---|---|
+| 层 | 技术 |
+|----|------|
 | 前端 | React 18 + TypeScript + Vite |
-| 后端 | Express + TypeScript (Clean Architecture / DDD) |
+| 后端 | Express + TypeScript |
 | 数据库 | SQLite (better-sqlite3) |
-| 实时推送 | SSE (Server-Sent Events) |
-| AI 模型 | Deepseek V4 Pro |
-| 测试 | Vitest + Supertest |
+| 实时通信 | SSE (Server-Sent Events) |
+| AI 模型 | DeepSeek API（支持 Fake 模式离线运行） |
 | 包管理 | pnpm monorepo |
-| Schema 校验 | Zod |
+| 测试 | Vitest + Supertest |
+| 校验 | Zod |
 
----
+## 项目架构
 
-## 本地启动
+```
+apps/api/          # 后端 API（Express + SQLite + SSE）
+  src/
+    domain/         # DDD 领域实体、值对象、领域服务
+    application/    # 应用层用例（创建讨论、启动编排器等）
+    infrastructure/ # SQLite 仓库、SSE 管理器、LLM 适配器
+    interfaces/     # HTTP 控制器、路由、中间件
+  tests/
+    unit/           # 228 个单元测试
+    integration/    # 32 个集成测试（含多讨论隔离）
+    contract/       # 契约测试
+    fakes/          # Fake 实现（测试用）
+
+apps/web/          # 前端（React + TypeScript）
+  src/
+    pages/          # 页面组件（列表、创建、阵容、演播厅）
+    components/     # UI 组件（发言面板、状态面板、洞察面板等）
+    api/            # HTTP 客户端 + SSE Hook
+    state/          # Reducer 状态管理
+    styles/         # 设计令牌
+
+packages/shared/   # 共享类型、Schema、常量
+docs/              # 项目文档（SPEC、领域模型、测试计划、实施计划等）
+```
+
+## API 端点
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/discussions` | 获取讨论列表 |
+| POST | `/api/discussions` | 创建新讨论（含 AI 生成嘉宾阵容） |
+| GET | `/api/discussions/:id` | 获取讨论详情（含嘉宾、发言、洞察） |
+| POST | `/api/discussions/:id/start` | 启动/恢复讨论编排器 |
+| GET | `/api/discussions/:id/messages` | 获取发言记录 |
+| GET | `/api/discussions/:id/insights` | 获取共识与分歧 |
+| POST | `/api/discussions/:id/end` | 手动结束讨论 |
+| DELETE | `/api/discussions/:id` | 删除讨论及关联数据 |
+| GET | `/api/discussions/:id/events` | SSE 事件流 |
+
+## 快速开始
 
 ### 环境要求
 
 - Node.js >= 18
-- pnpm >= 8
+- pnpm（`npm install -g pnpm`）
 
-### 1. 克隆与安装
+### 1. 克隆并安装
 
 ```bash
-git clone <repo-url>
-cd "AI Panel Studio"
+git clone https://github.com/dec-777/AI-Panel-Studio.git
+cd AI-Panel-Studio
 pnpm install
 ```
 
 ### 2. 配置环境变量
 
 ```bash
-cp .env.example .env
+cp .env.example apps/api/.env
 ```
 
-编辑 `.env` 文件：
+编辑 `apps/api/.env`：
 
 ```env
-# Deepseek API Key（使用真实模型时必填）
-DEEPSEEK_API_KEY=sk-your-api-key
+# DeepSeek API Key（可选：不填则使用 Fake 模式）
+DEEPSEEK_API_KEY=
 
-# 开发模式使用 Fake LLM（无需 API Key）
+# 是否使用 Fake LLM（true=离线模拟，false=调用真实 API）
 USE_FAKE_LLM=true
 
 # 服务端口
@@ -86,232 +123,59 @@ WEB_PORT=5173
 DATABASE_PATH=../../data/app.db
 ```
 
-### 3. 初始化数据库
+**默认使用 Fake 模式**，无需 API Key 即可运行全部功能。要使用真实 AI 生成嘉宾和发言，设置 `USE_FAKE_LLM=false` 并填入 DeepSeek API Key。
 
-首次运行后端会自动创建 SQLite 数据库并插入 5 个预设讨论话题。
-
-### 4. 启动开发服务
+### 3. 启动项目
 
 ```bash
-# 终端 1：启动后端（端口 3000）
+# 启动 API 服务（端口 3000）
 pnpm dev:api
 
-# 终端 2：启动前端（端口 5173）
+# 启动前端（端口 5173）
 pnpm dev:web
 ```
 
-### 5. 打开浏览器
+打开浏览器访问 `http://localhost:5173`。
 
-访问 `http://localhost:5173`
-
----
-
-## 测试命令
+### 4. 运行测试
 
 ```bash
-# 运行全部测试
-pnpm test
-
-# 单元测试
-pnpm test:unit
-
-# 集成测试
-pnpm test:integration
-
-# 安全扫描
-pnpm test:security
-
-# 类型检查
-pnpm typecheck
-
-# 完整质量门禁
-pnpm quality
+pnpm test:unit          # 单元测试（228 个）
+pnpm test:integration    # 集成测试（32 个）
+pnpm typecheck           # TypeScript 类型检查
+pnpm test:security       # API Key 安全检查
 ```
 
-当前测试状态：**254 个测试全部通过**（33 个测试文件），覆盖 unit / integration / contract / security。
+## DEMO 讨论
 
----
+项目内置 5 条预设讨论，重启自动重置：
 
-## 目录结构
+| ID | 话题 | 专家人数 |
+|----|------|----------|
+| seed-001 | AI 是否会取代初级程序员 | 4 |
+| seed-002 | 远程办公是否应该成为常态 | 4 |
+| seed-003 | 自动驾驶事故责任应由谁承担 | 5 |
+| seed-004 | 社交媒体对青少年心理健康的影响 | 3 |
+| seed-005 | 核能是人类未来能源的终极答案吗 | 4 |
 
-```
-AI Panel Studio/
-├── apps/
-│   ├── web/                          # 前端 React 应用
-│   │   └── src/
-│   │       ├── api/                  # HTTP 客户端
-│   │       ├── components/           # UI 组件
-│   │       ├── hooks/                # 自定义 Hooks
-│   │       ├── pages/                # 页面组件
-│   │       ├── state/                # 状态管理
-│   │       └── styles/               # 样式文件
-│   │
-│   └── api/                          # 后端 Express 应用
-│       ├── scripts/
-│       │   └── security-scan.mjs     # API Key 安全扫描
-│       ├── src/
-│       │   ├── domain/discussion/    # 领域层
-│       │   │   ├── entities/         # 实体
-│       │   │   ├── value_objects/    # 值对象
-│       │   │   ├── services/         # 领域服务
-│       │   │   └── errors/           # 领域异常
-│       │   ├── application/discussion/
-│       │   │   ├── use_cases/        # 用例
-│       │   │   ├── ports/            # 端口接口
-│       │   │   ├── orchestrator/      # 讨论编排器
-│       │   │   └── dto/
-│       │   ├── infrastructure/
-│       │   │   ├── persistence/sqlite/ # SQLite 仓储
-│       │   │   ├── llm/deepseek/     # Deepseek 适配器
-│       │   │   ├── events/sse/       # SSE 连接管理
-│       │   │   ├── clock/            # 系统时钟
-│       │   │   ├── id/               # UUID 生成
-│       │   │   ├── config/           # 配置
-│       │   │   └── composition/      # DI 模块
-│       │   ├── interfaces/
-│       │   │   ├── http/             # 路由/控制器/中间件
-│       │   │   └── sse/              # SSE 端点
-│       │   └── main.ts               # 应用入口
-│       └── tests/
-│           ├── unit/
-│           ├── integration/
-│           ├── contract/
-│           └── fakes/
-│
-├── packages/shared/                  # 共享类型与 Schema
-│   └── src/
-│       ├── constants.ts
-│       ├── types.ts
-│       └── schemas.ts
-│
-├── docs/                             # 开发文档
-│   ├── SPEC.md                       # 功能规格
-│   ├── DOMAIN_MODEL.md               # 领域模型
-│   ├── TEST_PLAN.md                  # 测试计划
-│   ├── IMPLEMENTATION_PLAN.md        # 实现计划
-│   └── 项目功能实现分析.md             # 功能实现分析
-│
-├── data/                             # SQLite 数据库
-├── .env.example                      # 环境变量模板
-├── AGENTS.md                         # AI 编码规范
-└── package.json
-```
+每条 DEMO 有完整的 Fake 发言剧本（~18 条），点击"加入观察"即可进入演播厅观看。
 
----
+## 安全
 
-## 架构说明
+- API Key 仅在后端环境变量读取，前端构建产物中不含 Key
+- `.env` 在 `.gitignore` 中，不会提交到仓库
+- 运行 `pnpm test:security` 可自动扫描 Key 泄露
 
-本项目遵循 **Clean Architecture + DDD（Domain-Driven Design）**：
+## 文档
 
-```
-Interfaces (HTTP/SSE)
-    ↓ 调用
-Application (Use Cases / Orchestrator)
-    ↓ 依赖 Port 接口
-Domain (Entities / Value Objects / Services)
-    ↑ 实现 Port
-Infrastructure (SQLite / Deepseek / SSE / Clock)
-```
-
-### 分层规则
-
-- ✅ interfaces → application → domain
-- ✅ infrastructure → application ports
-- ❌ domain → infrastructure（不依赖框架和外部服务）
-- ❌ application → infrastructure 具体实现
-
-### Port/Adapter 模式
-
-所有外部依赖通过 Port（接口）隔离：
-
-| Port | 生产实现 | 测试 Fake |
-|---|---|---|
-| LineupGeneratorPort | DeepseekLineupGenerator | FakeLineupGenerator |
-| SpeechGeneratorPort | DeepseekSpeechGenerator | FakeSpeechGenerator |
-| InsightExtractorPort | DeepseekInsightExtractor | FakeInsightExtractor |
-| SummaryGeneratorPort | DeepseekSummaryGenerator | FakeSummaryGenerator |
-| EventPublisherPort | SseEventPublisher | FakeEventPublisher |
-| ClockPort | SystemClock | FixedClock |
-| IdGeneratorPort | UuidIdGenerator | DeterministicIdGenerator |
-
----
-
-## 开发方法论
-
-本项目实践 **SDD + DDD + TDD**：
-
-- **SDD**：先定义 SPEC → DOMAIN_MODEL → TEST_PLAN → IMPLEMENTATION_PLAN
-- **DDD**：先设计演播厅 UI 和交互，再实现功能
-- **TDD**：每个 Task 遵循 Red → Green → Refactor → Commit
-
-74 个 Git 提交，每个对应独立功能增量。
-
----
-
-## 安全说明
-
-- 🔒 API Key 仅在后端 `.env` 读取，前端不含 `DEEPSEEK_API_KEY`
-- 🔒 `.env` 已加入 `.gitignore`，不会被提交
-- 🔒 `.env.example` 仅含占位符
-- 🔒 LLM 原始错误不直接暴露给用户
-- 🔒 运行 `pnpm test:security` 进行安全扫描
-
----
-
-## API 接口
-
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/discussions` | 获取讨论列表 |
-| POST | `/api/discussions` | 创建讨论并生成嘉宾阵容 |
-| GET | `/api/discussions/:id` | 获取讨论详情 |
-| POST | `/api/discussions/:id/start` | 确认阵容并开始讨论 |
-| GET | `/api/discussions/:id/events` | SSE 实时事件流 |
-| GET | `/api/discussions/:id/messages` | 获取 transcript |
-| GET | `/api/discussions/:id/insights` | 获取实时共识与分歧 |
-| POST | `/api/discussions/:id/end` | 手动结束讨论 |
-
-### 状态码
-
-| 场景 | 状态码 |
-|---|---|
-| 创建成功 | 201 |
-| 查询成功 | 200 |
-| 输入不合法 | 400 |
-| discussion 不存在 | 404 |
-| participants 不完整 | 409 |
-| LLM Schema 失败 | 422 |
-| 模型调用失败 | 502 |
-| 服务端异常 | 500 |
-
----
-
-## SSE 事件类型
-
-| 事件 | 说明 |
-|---|---|
-| `discussion_started` | 讨论开始 |
-| `agent_status_update` | 专家状态更新 |
-| `message_created` | 新发言追加 |
-| `insights_updated` | 共识与分歧更新 |
-| `discussion_summary` | 主持人总结 |
-| `discussion_ended` | 讨论结束 |
-| `error` | 错误事件 |
-
----
-
-## 已知限制
-
-1. **Fake LLM 模式**：默认使用预设脚本模拟发言，需 `USE_FAKE_LLM=false` + API Key 切换真实模型
-2. **单数据库文件**：SQLite 不适合高并发生产
-3. **无账号系统**：V1 所有讨论公开可见
-4. **前端无路由**：单页应用，页面切换通过状态管理
-5. **发言轮数固定**：硬编码 18 轮专家发言
-6. **专家人数限制**：V1 范围 2-6 人
-7. **无浏览器 E2E**：使用 Supertest 模拟，未接入 Playwright
-
----
-
-## License
-
-Private — AI Panel Studio MVP
+| 文档 | 说明 |
+|------|------|
+| [SPEC.md](docs/SPEC.md) | 完整功能规格 |
+| [DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md) | 领域模型与架构 |
+| [TEST_PLAN.md](docs/TEST_PLAN.md) | 测试计划 |
+| [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | 实施计划（34 个 Task） |
+| [API.md](docs/API.md) | API 文档 |
+| [ER_DIAGRAM.md](docs/ER_DIAGRAM.md) | 数据库 ER 图 |
+| [PRD.md](docs/PRD.md) | 产品需求文档 |
+| [DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) | 开发工作流说明 |
+| [PROMPT_LOG.md](docs/PROMPT_LOG.md) | 核心 Prompt 记录 |
