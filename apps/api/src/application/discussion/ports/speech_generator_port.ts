@@ -129,7 +129,7 @@ export class FakeSpeechGenerator implements SpeechGeneratorPort {
       "社交媒体对青少年心理健康的影响": "在数字原住民一代的成长中，我们该保护、限制还是赋能？",
       "核能是人类未来能源的终极答案吗": "在气候危机阴影下，一个曾被恐惧笼罩的技术正重新进入视野。",
     };
-    return `各位好，我是主持人${input.hostName}。今天的话题是"${input.topic}"——${hooks[input.topic] ?? "期待各位专家的精彩观点。"}我们先请各位嘉宾谈谈自己的初步看法。`;
+    return `各位好，我是${input.hostName}。今天的话题是"${input.topic}"——${hooks[input.topic] ?? "期待各位专家的精彩观点。"}我们先请各位嘉宾谈谈自己的初步看法。`;
   }
 
   async generateExpertSpeech(input: { expertName: string; stance: string; topic: string; action: string }) {
