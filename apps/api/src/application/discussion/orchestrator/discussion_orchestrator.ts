@@ -30,16 +30,19 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
   const participants = await partRepo.findByDiscussionId(discussionId);
   const host = participants.find((p: any) => p.role === "host");
 
-  // Step 1: 主持人开场
-  if (host) {
-    sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
-    await new Promise(r => setTimeout(r, 500));
-    sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
+  // Step 1: 主持人开场（如果已有消息则跳过，说明是恢复）
+  const isRecovery = existingMsgs.length > 0;
+  if (!isRecovery) {
+    if (host) {
+      sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "preparing" } });
+      await new Promise(r => setTimeout(r, 500));
+      sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "speaking" } });
+    }
+    const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, msgIdGen);
+    const opening = await turnUC.executeOpening(discussionId);
+    if (opening.message) sseManager.publish(discussionId, { type: "message_created", payload: { message: opening.message } });
+    if (host) { await new Promise(r => setTimeout(r, 2000)); sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } }); }
   }
-  const turnUC = new RunDiscussionTurnUseCase(discRepo, partRepo, msgRepo, speechGen, eventPub, c, msgIdGen);
-  const opening = await turnUC.executeOpening(discussionId);
-  if (opening.message) sseManager.publish(discussionId, { type: "message_created", payload: { message: opening.message } });
-  if (host) { await new Promise(r => setTimeout(r, 2000)); sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } }); }
 
   // Step 2: 专家 18 轮发言
   const disc = await discRepo.findById(discussionId);
