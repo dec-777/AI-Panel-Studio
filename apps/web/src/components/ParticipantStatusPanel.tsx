@@ -19,7 +19,7 @@ export function ParticipantStatusPanel({ participants }: { participants: any[] }
               boxShadow: p.status === "speaking" ? `0 0 6px ${p.color}66` : "none",
               transition: `box-shadow ${p.status === "speaking" ? "0.8s" : "0.3s"} ease-in-out`,
             }} />
-            <strong style={{ fontSize: 13, color: colors.ink }}>{p.role === "host" ? "主持人" : p.name}</strong>
+            <strong style={{ fontSize: 13, color: colors.ink }}>{(p.role === "host" && (p.name === "陈知白" || p.name === "主持人")) ? "主持人" : p.name}</strong>
             <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 600, color:
               p.status === "speaking" ? colors.rust : p.status === "preparing" ? colors.gold : colors.ash
             }}>{label(p.status)}</span>

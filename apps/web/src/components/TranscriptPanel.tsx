@@ -67,7 +67,7 @@ export function TranscriptPanel({ messages, scrollTrigger }: { messages: any[]; 
             }}>{m.speakerName?.[0]}</div>
             <div>
               <div style={{ fontSize: 12, color: colors.charcoal, marginBottom: 3 }}>
-                <strong style={{ color: colors.ink, fontWeight: 600 }}>{m.speakerRole === "host" ? "主持人" : m.speakerName}</strong>
+                <strong style={{ color: colors.ink, fontWeight: 600 }}>{(m.speakerRole === "host" && (m.speakerName === "陈知白" || m.speakerName === "主持人")) ? "主持人" : m.speakerName}</strong>
                 <span style={{ color: colors.ash }}> · {m.speakerTitle}</span>
               </div>
               <div style={{ ...typography.body, color: colors.ink }}>
