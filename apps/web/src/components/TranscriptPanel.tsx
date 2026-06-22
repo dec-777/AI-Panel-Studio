@@ -18,7 +18,7 @@ export function TranscriptPanel({ messages }: { messages: any[] }) {
         const tid = setTimeout(() => {
           setNewIds(prev => { const s = new Set(prev); s.delete(id); return s; });
           timers.current.delete(id);
-        }, 1000);
+        }, 15000);
         timers.current.set(id, tid);
       }
     }

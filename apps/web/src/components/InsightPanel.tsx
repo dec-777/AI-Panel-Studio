@@ -14,11 +14,11 @@ export function InsightPanel({ insights }: { insights: any }) {
     const addedD = d.length - prevLen.current.d;
     if (addedC > 0) {
       setNewC(new Set(Array.from({ length: addedC }, (_, i) => prevLen.current.c + i)));
-      setTimeout(() => setNewC(new Set()), 800);
+      setTimeout(() => setNewC(new Set()), 15000);
     }
     if (addedD > 0) {
       setNewD(new Set(Array.from({ length: addedD }, (_, i) => prevLen.current.d + i)));
-      setTimeout(() => setNewD(new Set()), 800);
+      setTimeout(() => setNewD(new Set()), 15000);
     }
     prevLen.current = { c: c.length, d: d.length };
   }, [c.length, d.length]);
