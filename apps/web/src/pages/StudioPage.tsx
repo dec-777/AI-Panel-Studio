@@ -25,11 +25,12 @@ export function StudioPage({ discussionId, onBack }: Props) {
       const msgs = data.messages || [];
       msgs.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
-      // 重新进入时检测主持人总结：最后几条 host 消息中包含总结关键词
+      // 重新进入时检测主持人总结：取最后一条主持人消息，过滤掉过渡语
       const hostMsgs = msgs.filter((m: any) => m.speakerRole === "host");
-      const summaryMsg = hostMsgs.find((m: any) =>
-        m.content?.includes("总结") || m.content?.includes("感谢各位专家") || m.content?.includes("精彩的讨论") || m.content?.includes("真知灼见")
-      );
+      const isTransition = (c: string) => c.includes("让我来做最后的总结") || c.includes("现在让我来");
+      const summaryMsg = [...hostMsgs].reverse().find((m: any) =>
+        !isTransition(m.content) && (m.content?.includes("总结") || m.content?.includes("感谢各位专家") || m.content?.includes("精彩的讨论") || m.content?.includes("真知灼见"))
+      ) || [...hostMsgs].reverse()[0]; // fallback：取最后一条 host 消息
       if (summaryMsg) {
         dispatch({ type: "discussion_summary", payload: { message: summaryMsg } });
         setDiscStatus("ended");
