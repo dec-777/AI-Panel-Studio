@@ -42,7 +42,7 @@ function ParticipantCard({ p }: { p: any }) {
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: space.sm, marginBottom: 4 }}>
         <div style={{ width: 20, height: 20, borderRadius: radius.full, background: p.color, flexShrink: 0 }} />
-        <strong style={{ fontSize: 14, color: colors.ink }}>{p.name}</strong>
+        <strong style={{ fontSize: 14, color: colors.ink }}>{p.role === "host" ? "主持人" : p.name}</strong>
         {p.role === "host" && <span style={{ ...typography.caption, color: colors.ash }}>主持人</span>}
       </div>
       <div style={{ ...typography.caption, color: colors.charcoal }}>{p.profession} · {p.title}</div>
