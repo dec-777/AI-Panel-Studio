@@ -37,15 +37,16 @@ export function TranscriptPanel({ messages, scrollTrigger }: { messages: any[]; 
     if (autoScroll && containerRef.current) containerRef.current.scrollTop = containerRef.current.scrollHeight;
   }, [messages, autoScroll]);
 
-  // 总结框出现时保持滚底，5 秒后释放控制权
+  // 总结框出现时强制滚底 + 启用自动滚动，持续监听直到摘要打字结束
   useEffect(() => {
     const el = containerRef.current;
     if (!el || scrollTrigger === undefined) return;
     let active = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (active) el.scrollTop = el.scrollHeight; }));
+    setAutoScroll(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (active) el.scrollTop = el.scrollHeight; })));
     const ro = new ResizeObserver(() => { if (active) el.scrollTop = el.scrollHeight; });
     ro.observe(el);
-    const tid = setTimeout(() => { active = false; ro.disconnect(); }, 5000);
+    const tid = setTimeout(() => { active = false; ro.disconnect(); }, 15000);
     return () => { active = false; ro.disconnect(); clearTimeout(tid); };
   }, [scrollTrigger]);
 
