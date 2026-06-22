@@ -46,7 +46,10 @@ export class DiscussionController {
       for (const p of participants) { if (p.status !== "idle") { p.status = "idle"; await partRepo.save(p); } }
       const speechGen = await getSpeechGen();
       this.runningOrchestrators.add(req.params.id);
-      runOrchestrator(req.params.id, speechGen).finally(() => this.runningOrchestrators.delete(req.params.id));
+      runOrchestrator(req.params.id, speechGen).catch(e => {
+        console.error(`[ORCHESTRATOR] ${req.params.id} 崩溃:`, e.message);
+        discRepo.findById(req.params.id).then(d => { if (d && d.status === "running") { d.markFailed(e.message, getClock()); discRepo.save(d); } }).catch(() => {});
+      }).finally(() => this.runningOrchestrators.delete(req.params.id));
       return res.json({ discussionId: req.params.id, status: "running", phase: d.phase, recovered: true });
     }
 
@@ -56,7 +59,10 @@ export class DiscussionController {
     res.json(result);
     const speechGen = await getSpeechGen();
     this.runningOrchestrators.add(req.params.id);
-    runOrchestrator(req.params.id, speechGen).finally(() => this.runningOrchestrators.delete(req.params.id));
+    runOrchestrator(req.params.id, speechGen).catch(e => {
+      console.error(`[ORCHESTRATOR] ${req.params.id} 崩溃:`, e.message);
+      discRepo.findById(req.params.id).then(d => { if (d && d.status === "running") { d.markFailed(e.message, getClock()); discRepo.save(d); } }).catch(() => {});
+    }).finally(() => this.runningOrchestrators.delete(req.params.id));
   }
   async events(req: Request, res: Response) {
     const d = await discRepo.findById(req.params.id);

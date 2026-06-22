@@ -18,6 +18,7 @@ import { FakeSchemaValidator } from "../ports/schema_validator_port.js";
 export async function runOrchestrator(discussionId: string, speechGen: SpeechGeneratorPort) {
   const c = getClock();
   const eventPub = getEventPub();
+  try {
 
   // 讨论专属消息 ID 生成器，跳过已有消息防止碰撞
   const msgIdGen = new DeterministicIdGenerator(`msg_${discussionId}`);
@@ -167,4 +168,12 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
   sseManager.publish(discussionId, { type: "discussion_summary", payload: { message: summaryMsg } });
   sseManager.publish(discussionId, { type: "discussion_ended", payload: { discussionId, status: "ended" } });
   if (host) { await new Promise(r => setTimeout(r, 2000)); sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: host.id, status: "idle" } }); }
+  } catch (e: any) {
+    console.error(`[ORCHESTRATOR] ${discussionId} 异常:`, e.message);
+    try {
+      const d = await discRepo.findById(discussionId);
+      if (d && d.status === "running") { d.markFailed(e.message, c); await discRepo.save(d); }
+      sseManager.publish(discussionId, { type: "discussion_ended", payload: { discussionId, status: "failed", error: e.message } });
+    } catch {}
+  }
 }
