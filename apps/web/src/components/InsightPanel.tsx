@@ -6,28 +6,24 @@ export function InsightPanel({ insights }: { insights: any }) {
   const d = insights?.disagreements ?? [];
   const prevLen = useRef({ c: 0, d: 0 });
 
-  // 标记新增项
   const [newC, setNewC] = useState<Set<number>>(new Set());
   const [newD, setNewD] = useState<Set<number>>(new Set());
 
-  useEffect(() => {
-    const addedC = c.length - prevLen.current.c;
-    const addedD = d.length - prevLen.current.d;
-    if (addedC > 0) {
-      const nc = new Set<number>();
-      for (let i = prevLen.current.c; i < c.length; i++) nc.add(i);
-      setNewC(nc);
-      const tid = setTimeout(() => setNewC(new Set()), 500);
-      // Mark these for cleanup but it's not worth the complexity
-    }
-    if (addedD > 0) {
-      const nd = new Set<number>();
-      for (let i = prevLen.current.d; i < d.length; i++) nd.add(i);
-      setNewD(nd);
-      setTimeout(() => setNewD(new Set()), 500);
-    }
-    prevLen.current = { c: c.length, d: d.length };
-  }, [c.length, d.length]);
+  // 检测新增项：用 render-phase 比较替代 useEffect 确保首次渲染就能标记
+  if (c.length > prevLen.current.c) {
+    const nc = new Set<number>();
+    for (let i = prevLen.current.c; i < c.length; i++) nc.add(i);
+    // 延迟 setState 避免 render 中直接调用
+    setTimeout(() => setNewC(nc), 0);
+    setTimeout(() => setNewC(new Set()), 600);
+  }
+  if (d.length > prevLen.current.d) {
+    const nd = new Set<number>();
+    for (let i = prevLen.current.d; i < d.length; i++) nd.add(i);
+    setTimeout(() => setNewD(nd), 0);
+    setTimeout(() => setNewD(new Set()), 600);
+  }
+  prevLen.current = { c: c.length, d: d.length };
 
   const clean = (text: string) => (text ?? "").replace(/^【[^】]+】\s*/, "");
 
@@ -53,7 +49,7 @@ export function InsightPanel({ insights }: { insights: any }) {
           const text = clean(item.content ?? item);
           return (
             <div key={i} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px solid #eee" }}>
-              <TypewriterText text={text} isNew={newD.has(i)} speed={35} />
+              <TypewriterText text={text} isNew={newD.has(i)} speed={500} />
             </div>
           );
         })}

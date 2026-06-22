@@ -4,19 +4,22 @@ import { TypewriterText } from "./TypewriterText.js";
 export function TranscriptPanel({ messages }: { messages: any[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
+  const prevCount = useRef(0);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
-  const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  // 标记最新消息为"新"，300ms 后取消
-  useEffect(() => {
-    if (messages.length === 0) return;
-    const last = messages[messages.length - 1];
-    setNewIds(prev => new Set(prev).add(last.id));
-    const tid = setTimeout(() => setNewIds(prev => { const s = new Set(prev); s.delete(last.id); return s; }), 300);
-    timers.current.set(last.id, tid);
-  }, [messages.length > 0 ? messages[messages.length - 1]?.id : 0]);
-
-  useEffect(() => () => timers.current.forEach(t => clearTimeout(t)), []);
+  // 检测新增消息并标记为"新"（仅标记 SSE 到达的新消息，初始加载不标记）
+  if (messages.length > prevCount.current) {
+    const added = messages.slice(prevCount.current);
+    added.forEach(m => {
+      if (!newIds.has(m.id)) {
+        setNewIds(prev => new Set(prev).add(m.id));
+        setTimeout(() => setNewIds(prev => { const s = new Set(prev); s.delete(m.id); return s; }), 600);
+      }
+    });
+    prevCount.current = messages.length;
+  }
+  // 当 messages 被完全替换时（如切换讨论），重置计数
+  if (messages.length < prevCount.current) prevCount.current = messages.length;
 
   function handleScroll() {
     const el = containerRef.current;
