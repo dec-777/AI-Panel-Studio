@@ -91,7 +91,10 @@ export function StudioPage({ discussionId, onBack }: Props) {
           <ParticipantStatusPanel participants={state.participants.length > 0 ? state.participants : []} />
         </div>
         <div style={S.center}>
-          <TranscriptPanel messages={state.messages} scrollTrigger={state.summary ? state.messages.length : undefined} />
+          <TranscriptPanel
+            messages={state.summary ? state.messages.filter((m: any) => m.id !== state.summary.id) : state.messages}
+            scrollTrigger={state.summary ? state.messages.length : undefined}
+          />
           {state.summary && <div style={{ flexShrink: 0 }}><SummaryCard summary={state.summary} /></div>}
         </div>
         <div style={S.panel(layout.rightW, "left")}>
