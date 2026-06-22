@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { TypewriterText } from "./TypewriterText.js";
 
-export function TranscriptPanel({ messages }: { messages: any[] }) {
+export function TranscriptPanel({ messages, scrollTrigger }: { messages: any[]; scrollTrigger?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
   const prevCount = useRef(0);
@@ -39,6 +39,13 @@ export function TranscriptPanel({ messages }: { messages: any[] }) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
     }
   }, [messages, autoScroll]);
+
+  // 总结框出现时强制滚到底部，让过渡句不被遮挡
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
+  }, [scrollTrigger]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>

@@ -80,7 +80,7 @@ export function StudioPage({ discussionId, onBack }: Props) {
           <ParticipantStatusPanel participants={state.participants.length > 0 ? state.participants : []} />
         </div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, padding: 8 }}>
-          <TranscriptPanel messages={state.messages} />
+          <TranscriptPanel messages={state.messages} scrollTrigger={state.summary ? state.messages.length : undefined} />
           {state.summary && (
             <div style={{ flexShrink: 0 }}>
               <SummaryCard summary={state.summary} />
