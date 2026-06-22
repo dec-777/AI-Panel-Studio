@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { Participant } from "../../../domain/discussion/entities/participant.js";
 
 export class SqliteParticipantRepository {
   private static readonly COLS = "id, discussion_id AS discussionId, role, name, profession, title, stance, color, status, focus_summary AS focusSummary, sort_order AS sortOrder, created_at AS createdAt, updated_at AS updatedAt";
@@ -12,11 +13,13 @@ export class SqliteParticipantRepository {
   }
 
   async findById(id: string): Promise<any> {
-    return this.db.prepare(`SELECT ${SqliteParticipantRepository.COLS} FROM participants WHERE id = ?`).get(id) ?? null;
+    const row = this.db.prepare(`SELECT ${SqliteParticipantRepository.COLS} FROM participants WHERE id = ?`).get(id) as any;
+    return row ? Participant.reconstitute(row) : null;
   }
 
   async findByDiscussionId(did: string): Promise<any[]> {
-    return this.db.prepare(`SELECT ${SqliteParticipantRepository.COLS} FROM participants WHERE discussion_id = ? ORDER BY sort_order`).all(did);
+    const rows = this.db.prepare(`SELECT ${SqliteParticipantRepository.COLS} FROM participants WHERE discussion_id = ? ORDER BY sort_order`).all(did) as any[];
+    return rows.map(r => Participant.reconstitute(r));
   }
 
   async saveMany(participants: any[]): Promise<void> {

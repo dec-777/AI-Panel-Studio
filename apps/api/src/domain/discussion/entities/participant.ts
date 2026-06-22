@@ -66,6 +66,22 @@ export class Participant {
     return new Participant({ ...input, role: ParticipantRole.expert });
   }
 
+  static reconstitute(data: {
+    id: string; discussionId: string; role: ParticipantRole; name: string;
+    profession: string; title: string; stance: string; color: string;
+    status: ParticipantStatus; focusSummary: string | null; sortOrder: number;
+    createdAt: string; updatedAt: string | null;
+  }): Participant {
+    const i = Object.create(Participant.prototype) as any;
+    i.id = data.id; i.discussionId = data.discussionId; i.role = data.role;
+    i.name = data.name; i.profession = data.profession; i.title = data.title;
+    i.stance = data.stance; i.color = data.color; i.status = data.status;
+    i.focusSummary = data.focusSummary; i.sortOrder = data.sortOrder;
+    i.createdAt = new Date(data.createdAt);
+    i.updatedAt = data.updatedAt ? new Date(data.updatedAt) : new Date(data.createdAt);
+    return i;
+  }
+
   markPreparing(clock: ClockPort): void {
     if (this.status !== ParticipantStatus.idle) {
       throw new ParticipantStateError(

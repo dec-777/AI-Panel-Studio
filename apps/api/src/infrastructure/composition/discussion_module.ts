@@ -1,8 +1,9 @@
 /** DiscussionModule — 依赖工厂，集中管理所有仓储、服务、用例的创建 */
-import { InMemoryDiscussionRepository } from "../../../tests/fakes/repositories/in_memory_discussion_repository.js";
-import { InMemoryParticipantRepository } from "../../../tests/fakes/repositories/in_memory_participant_repository.js";
-import { InMemoryMessageRepository } from "../../../tests/fakes/repositories/in_memory_message_repository.js";
-import { InMemoryInsightRepository } from "../../../tests/fakes/repositories/in_memory_insight_repository.js";
+import { getDb } from "../persistence/sqlite/sqlite_connection.js";
+import { SqliteDiscussionRepository } from "../persistence/sqlite/sqlite_discussion_repository.js";
+import { SqliteParticipantRepository } from "../persistence/sqlite/sqlite_participant_repository.js";
+import { SqliteMessageRepository } from "../persistence/sqlite/sqlite_message_repository.js";
+import { SqliteInsightRepository } from "../persistence/sqlite/sqlite_insight_repository.js";
 import { FakeLineupGenerator } from "../../../tests/fakes/fake_lineup_generator.js";
 import { FakeSchemaValidator } from "../../application/discussion/ports/schema_validator_port.js";
 import { FakeEventPublisher } from "../../../tests/fakes/fake_event_publisher.js";
@@ -15,14 +16,20 @@ import { DiscussionEndingPolicy } from "../../domain/discussion/services/discuss
 import { FixedClock } from "../../../tests/fakes/fixed_clock.js";
 import { DeterministicIdGenerator } from "../../../tests/fakes/deterministic_id_generator.js";
 
-// 单例仓储（跨请求共享）
+const db = getDb();
 const clock = new FixedClock(new Date("2026-06-21T12:00:00.000Z"));
 const idGen = new DeterministicIdGenerator("api");
 
-export const discRepo = new InMemoryDiscussionRepository();
-export const partRepo = new InMemoryParticipantRepository();
-export const msgRepo = new InMemoryMessageRepository();
-export const insRepo = new InMemoryInsightRepository();
+// ID 生成器跳过数据库已有记录
+for (const table of ["discussions","participants","messages","discussion_events","discussion_insights"]) {
+  const maxRow = db.prepare(`SELECT MAX(id) as maxId FROM ${table}`).get() as { maxId: string | null } | undefined;
+  if (maxRow?.maxId) idGen.advancePast(maxRow.maxId);
+}
+
+export const discRepo = new SqliteDiscussionRepository(db);
+export const partRepo = new SqliteParticipantRepository(db);
+export const msgRepo = new SqliteMessageRepository(db);
+export const insRepo = new SqliteInsightRepository(db);
 
 const schemaVal = new FakeSchemaValidator();
 const summaryGen = new FakeSummaryGenerator();

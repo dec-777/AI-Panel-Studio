@@ -47,6 +47,18 @@ export class DiscussionSession {
     return new DiscussionSession(input);
   }
 
+  static reconstitute(data: {
+    id: string; topic: string; expertCount: number; status: DiscussionStatus;
+    phase: DiscussionPhase | null; messageCount: number;
+    createdAt: string; updatedAt: string; errorMessage: string | null;
+  }): DiscussionSession {
+    const i = Object.create(DiscussionSession.prototype) as any;
+    i.id = data.id; i.topic = data.topic; i.expertCount = data.expertCount;
+    i.status = data.status; i.phase = data.phase; i.messageCount = data.messageCount;
+    i.createdAt = new Date(data.createdAt); i.updatedAt = new Date(data.updatedAt);
+    i.errorMessage = data.errorMessage; return i;
+  }
+
   start(clock: ClockPort): void {
     if (this.status !== DiscussionStatus.preparing) {
       throw new DiscussionStateError(

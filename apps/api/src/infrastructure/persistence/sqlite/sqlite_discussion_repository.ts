@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { DiscussionSession } from "../../../domain/discussion/entities/discussion_session.js";
 
 export class SqliteDiscussionRepository {
   private static readonly COLS = "id, topic, expert_count AS expertCount, status, phase, message_count AS messageCount, created_at AS createdAt, updated_at AS updatedAt, error_message AS errorMessage";
@@ -12,7 +13,8 @@ export class SqliteDiscussionRepository {
   }
 
   async findById(id: string): Promise<any> {
-    return this.db.prepare(`SELECT ${SqliteDiscussionRepository.COLS} FROM discussions WHERE id = ?`).get(id) ?? null;
+    const row = this.db.prepare(`SELECT ${SqliteDiscussionRepository.COLS} FROM discussions WHERE id = ?`).get(id) as any;
+    return row ? DiscussionSession.reconstitute(row) : null;
   }
 
   async save(d: any): Promise<void> {
@@ -23,7 +25,7 @@ export class SqliteDiscussionRepository {
   async list(query?: any): Promise<any> {
     const rows = this.db.prepare(query?.status ? `SELECT ${SqliteDiscussionRepository.COLS} FROM discussions WHERE status = ? ORDER BY created_at DESC, id ASC` : `SELECT ${SqliteDiscussionRepository.COLS} FROM discussions ORDER BY created_at DESC, id ASC`)
       .all(...(query?.status ? [query.status] : [])) as any[];
-    return { items: rows, total: rows.length };
+    return { items: rows.map(r => DiscussionSession.reconstitute(r)), total: rows.length };
   }
 
   async updateStatus(id: string, status: string, phase?: string, errorMessage?: string): Promise<void> {

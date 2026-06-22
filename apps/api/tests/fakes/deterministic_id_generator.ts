@@ -24,4 +24,10 @@ export class DeterministicIdGenerator implements IdGeneratorPort {
     this.counter++;
     return `${this.prefix}_${String(this.counter).padStart(4, "0")}`;
   }
+
+  advancePast(maxId?: string | null): void {
+    if (!maxId) return;
+    const m = maxId.match(/^(\w+)_(\d+)$/);
+    if (m && m[1] === this.prefix) { const n = parseInt(m[2], 10); if (n >= this.counter) this.counter = n; }
+  }
 }
