@@ -37,8 +37,11 @@ export function TranscriptPanel({ messages, scrollTrigger }: { messages: any[]; 
     if (autoScroll && containerRef.current) containerRef.current.scrollTop = containerRef.current.scrollHeight;
   }, [messages, autoScroll]);
 
+  // 总结框出现时双 RAF 延迟滚底，等布局收缩完成
   useEffect(() => {
-    if (containerRef.current) containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    const el = containerRef.current;
+    if (!el) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }));
   }, [scrollTrigger]);
 
   return (
