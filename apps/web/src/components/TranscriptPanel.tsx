@@ -37,19 +37,17 @@ export function TranscriptPanel({ messages, scrollTrigger }: { messages: any[]; 
     if (autoScroll && containerRef.current) containerRef.current.scrollTop = containerRef.current.scrollHeight;
   }, [messages, autoScroll]);
 
-  // 总结框出现时保持滚底：容器尺寸变化（总结逐字增长）时自动滚到底部
+  // 总结框出现时保持滚底，5 秒后释放控制权
   useEffect(() => {
     const el = containerRef.current;
     if (!el || scrollTrigger === undefined) return;
-    // 初始滚底
-    requestAnimationFrame(() => requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }));
-    // ResizeObserver 监听容器高度变化（总结框逐字变高 → 发言区缩小 → 滚底）
-    const ro = new ResizeObserver(() => {
-      if (autoScroll) el.scrollTop = el.scrollHeight;
-    });
+    let active = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (active) el.scrollTop = el.scrollHeight; }));
+    const ro = new ResizeObserver(() => { if (active) el.scrollTop = el.scrollHeight; });
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [scrollTrigger, autoScroll]);
+    const tid = setTimeout(() => { active = false; ro.disconnect(); }, 5000);
+    return () => { active = false; ro.disconnect(); clearTimeout(tid); };
+  }, [scrollTrigger]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: "1 1 0%", minHeight: 0 }}>
