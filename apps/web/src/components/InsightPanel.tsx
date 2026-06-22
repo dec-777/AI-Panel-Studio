@@ -9,21 +9,19 @@ export function InsightPanel({ insights }: { insights: any }) {
   const [newC, setNewC] = useState<Set<number>>(new Set());
   const [newD, setNewD] = useState<Set<number>>(new Set());
 
-  // 检测新增项：用 render-phase 比较替代 useEffect 确保首次渲染就能标记
-  if (c.length > prevLen.current.c) {
-    const nc = new Set<number>();
-    for (let i = prevLen.current.c; i < c.length; i++) nc.add(i);
-    // 延迟 setState 避免 render 中直接调用
-    setTimeout(() => setNewC(nc), 0);
-    setTimeout(() => setNewC(new Set()), 600);
-  }
-  if (d.length > prevLen.current.d) {
-    const nd = new Set<number>();
-    for (let i = prevLen.current.d; i < d.length; i++) nd.add(i);
-    setTimeout(() => setNewD(nd), 0);
-    setTimeout(() => setNewD(new Set()), 600);
-  }
-  prevLen.current = { c: c.length, d: d.length };
+  useEffect(() => {
+    const addedC = c.length - prevLen.current.c;
+    const addedD = d.length - prevLen.current.d;
+    if (addedC > 0) {
+      setNewC(new Set(Array.from({ length: addedC }, (_, i) => prevLen.current.c + i)));
+      setTimeout(() => setNewC(new Set()), 800);
+    }
+    if (addedD > 0) {
+      setNewD(new Set(Array.from({ length: addedD }, (_, i) => prevLen.current.d + i)));
+      setTimeout(() => setNewD(new Set()), 800);
+    }
+    prevLen.current = { c: c.length, d: d.length };
+  }, [c.length, d.length]);
 
   const clean = (text: string) => (text ?? "").replace(/^【[^】]+】\s*/, "");
 

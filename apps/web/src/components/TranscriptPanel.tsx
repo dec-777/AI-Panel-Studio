@@ -6,20 +6,27 @@ export function TranscriptPanel({ messages }: { messages: any[] }) {
   const [autoScroll, setAutoScroll] = useState(true);
   const prevCount = useRef(0);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  // 检测新增消息并标记为"新"（仅标记 SSE 到达的新消息，初始加载不标记）
-  if (messages.length > prevCount.current) {
-    const added = messages.slice(prevCount.current);
-    added.forEach(m => {
-      if (!newIds.has(m.id)) {
-        setNewIds(prev => new Set(prev).add(m.id));
-        setTimeout(() => setNewIds(prev => { const s = new Set(prev); s.delete(m.id); return s; }), 600);
+  useEffect(() => {
+    if (messages.length > prevCount.current) {
+      // 只标记增量消息为新的，初始加载后 prevCount=0 的消息不算
+      const startIdx = prevCount.current > 0 ? prevCount.current : messages.length;
+      for (let i = startIdx; i < messages.length; i++) {
+        const id = messages[i].id;
+        setNewIds(prev => new Set(prev).add(id));
+        const tid = setTimeout(() => {
+          setNewIds(prev => { const s = new Set(prev); s.delete(id); return s; });
+          timers.current.delete(id);
+        }, 800);
+        timers.current.set(id, tid);
       }
-    });
-    prevCount.current = messages.length;
-  }
-  // 当 messages 被完全替换时（如切换讨论），重置计数
-  if (messages.length < prevCount.current) prevCount.current = messages.length;
+      prevCount.current = messages.length;
+    }
+    // 切换讨论时重置
+    if (messages.length === 0) prevCount.current = 0;
+    return () => { timers.current.forEach(t => clearTimeout(t)); timers.current.clear(); };
+  }, [messages]);
 
   function handleScroll() {
     const el = containerRef.current;
