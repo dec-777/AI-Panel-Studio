@@ -62,20 +62,7 @@ const PRESET_DISCUSSIONS = [
 export function seedSqlite(): void {
   const db = getDb();
 
-  // 清理所有非 seed 数据（集成测试残留 + 用户创建的旧讨论）
-  const nonSeedIds = (db.prepare("SELECT id FROM discussions WHERE id NOT LIKE 'seed-%'").all() as { id: string }[]).map(r => r.id);
-  if (nonSeedIds.length > 0) {
-    for (const id of nonSeedIds) {
-      db.prepare("DELETE FROM messages WHERE discussion_id = ?").run(id);
-      db.prepare("DELETE FROM discussion_events WHERE discussion_id = ?").run(id);
-      db.prepare("DELETE FROM discussion_insights WHERE discussion_id = ?").run(id);
-      db.prepare("DELETE FROM participants WHERE discussion_id = ?").run(id);
-      db.prepare("DELETE FROM discussions WHERE id = ?").run(id);
-    }
-    console.log(`🧹 已清理 ${nonSeedIds.length} 条非 DEMO 讨论`);
-  }
-
-  // 重置所有 seed 讨论为初始状态
+  // 仅重置 seed 讨论，用户创建的讨论保留不动
   for (const disc of PRESET_DISCUSSIONS) {
     db.prepare("DELETE FROM messages WHERE discussion_id = ?").run(disc.id);
     db.prepare("DELETE FROM discussion_events WHERE discussion_id = ?").run(disc.id);
