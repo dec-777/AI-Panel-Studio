@@ -17,7 +17,7 @@ const S = {
   panel: (w: number, side: "right"|"left") => ({
     width: w, [`border${side === "left" ? "Left" : "Right"}` as string]: border.thin, overflowY: "auto" as const, padding: space.sm, background: colors.surface, flexShrink: 0,
   }),
-  center: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0, padding: space.sm } as React.CSSProperties,
+  center: { flex: "1 1 0%", display: "flex", flexDirection: "column", minHeight: 0, padding: space.sm } as React.CSSProperties,
   btn: (variant: "ghost"|"danger") => ({
     padding: `5px 14px`, border: `1px solid ${variant === "danger" ? colors.rust : colors.charcoal}`, borderRadius: radius.md,
     cursor: "pointer", fontSize: 12, fontWeight: 600, background: "transparent",
