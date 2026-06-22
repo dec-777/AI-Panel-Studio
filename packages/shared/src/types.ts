@@ -13,3 +13,56 @@ export type {
   ParticipantStatus,
   DiscussionEventType,
 } from "./constants.js";
+
+// ── API 响应 DTO（前后端契约基线）──
+
+/** GET /discussions 单条讨论 */
+export interface DiscussionItemDTO {
+  id: string;
+  topic: string;
+  expertCount: number;
+  status: string;
+  phase: string | null;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+  errorMessage?: string | null;
+}
+
+/** POST /discussions 和 GET /discussions/:id 的参与者 */
+export interface ParticipantDTO {
+  id: string;
+  role: string;
+  name: string;
+  profession: string;
+  title: string;
+  stance: string;
+  color: string;
+  status: string;
+}
+
+/** GET /discussions/:id/messages 的单条消息 */
+export interface MessageDTO {
+  id: string;
+  discussionId: string;
+  participantId: string;
+  speakerRole: string;
+  speakerName: string;
+  speakerTitle: string;
+  speakerProfession?: string;
+  color: string;
+  content: string;
+  createdAt: string;
+}
+
+/** GET /discussions/:id/insights */
+export interface InsightsDTO {
+  consensus: string[];
+  disagreements: string[];
+}
+
+/** 统一错误响应 */
+export interface ApiErrorDTO {
+  success: false;
+  error: string;
+}

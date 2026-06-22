@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
+import { API_BASE } from "../api/discussionApi.js";
 
 export type StudioEvent = {
   type: string;
@@ -17,7 +18,7 @@ export function useDiscussionEvents(
     const controller = new AbortController();
     abortRef.current = controller;
 
-    fetch(`http://localhost:3000/api/discussions/${discussionId}/events`, {
+    fetch(`${API_BASE}/discussions/${discussionId}/events`, {
       signal: controller.signal,
     }).then(async (res) => {
       if (!res.ok || !res.body) return;
