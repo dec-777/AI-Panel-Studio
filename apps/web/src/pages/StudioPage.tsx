@@ -41,11 +41,11 @@ export function StudioPage({ discussionId, onBack }: Props) {
       msgs.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
       const hostMsgs = msgs.filter((m: any) => m.speakerRole === "host");
-      const isTransition = (c: string) => c.includes("让我来做最后的总结") || c.includes("现在让我来");
-      const summaryMsg = [...hostMsgs].reverse().find((m: any) =>
-        !isTransition(m.content) && (m.content?.includes("总结") || m.content?.includes("感谢各位专家") || m.content?.includes("精彩的讨论") || m.content?.includes("真知灼见"))
-      ) || [...hostMsgs].reverse()[0];
-      if (summaryMsg) { dispatch({ type: "discussion_summary", payload: { message: summaryMsg } }); setDiscStatus("ended"); }
+      const isTransition = (c: string) => c.includes("让我来做最后的总结");
+      // 仅当最后一条 host 消息是真正的总结时才标记已结束（含"总结"且不是问句）
+      const lastHost = hostMsgs.length > 0 ? hostMsgs[hostMsgs.length - 1] : null;
+      const isSummary = lastHost && !isTransition(lastHost.content) && !lastHost.content?.endsWith("？") && lastHost.content?.includes("总结");
+      if (isSummary) { dispatch({ type: "discussion_summary", payload: { message: lastHost } }); setDiscStatus("ended"); }
       else setDiscStatus(data.discussion.status);
       setLoading(false);
     }).catch(e => { setError(e.message); setLoading(false); });
