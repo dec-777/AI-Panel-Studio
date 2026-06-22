@@ -1,10 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
+import { TypewriterText } from "./TypewriterText.js";
 
 export function TranscriptPanel({ messages }: { messages: any[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
+  const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  // 检测用户是否在底部，决定是否接管自动滚动
+  // 标记最新消息为"新"，300ms 后取消
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const last = messages[messages.length - 1];
+    setNewIds(prev => new Set(prev).add(last.id));
+    const tid = setTimeout(() => setNewIds(prev => { const s = new Set(prev); s.delete(last.id); return s; }), 300);
+    timers.current.set(last.id, tid);
+  }, [messages.length > 0 ? messages[messages.length - 1]?.id : 0]);
+
+  useEffect(() => () => timers.current.forEach(t => clearTimeout(t)), []);
+
   function handleScroll() {
     const el = containerRef.current;
     if (!el) return;
@@ -12,7 +25,6 @@ export function TranscriptPanel({ messages }: { messages: any[] }) {
     setAutoScroll(atBottom);
   }
 
-  // 新消息到达时，仅在自动滚动模式下才滚动到底部
   useEffect(() => {
     if (autoScroll && containerRef.current) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
@@ -29,7 +41,7 @@ export function TranscriptPanel({ messages }: { messages: any[] }) {
             <div style={{ minWidth: 28, height: 28, borderRadius: "50%", background: m.color, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 12, fontWeight: "bold" }}>{m.speakerName?.[0]}</div>
             <div>
               <div style={{ fontSize: 13, color: "#555" }}><strong>{m.speakerName}</strong> · {m.speakerTitle}</div>
-              <div style={{ lineHeight: 1.5 }}>{m.content}</div>
+              <div style={{ lineHeight: 1.5 }}><TypewriterText text={m.content} isNew={newIds.has(m.id)} /></div>
             </div>
           </div>
         ))}
