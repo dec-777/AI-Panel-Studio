@@ -61,7 +61,7 @@ export function TranscriptPanel({ messages, scrollTrigger }: { messages: any[]; 
                 <strong style={{ color: colors.ink, fontWeight: 600 }}>{m.speakerName}</strong>
                 <span style={{ color: colors.ash }}> · {m.speakerTitle}</span>
               </div>
-              <div style={{ ...typography.body, color: colors.ink, maxWidth: "72ch" }}>
+              <div style={{ ...typography.body, color: colors.ink }}>
                 <TypewriterText text={m.content} isNew={newIds.has(m.id)} speed={50} />
               </div>
             </div>
