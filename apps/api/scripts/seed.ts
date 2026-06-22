@@ -61,6 +61,20 @@ const PRESET_DISCUSSIONS = [
 /** 向 SQLite 写入预设数据（持久化） */
 export function seedSqlite(): void {
   const db = getDb();
+
+  // 清理所有非 seed 数据（集成测试残留 + 用户创建的旧讨论）
+  const nonSeedIds = (db.prepare("SELECT id FROM discussions WHERE id NOT LIKE 'seed-%'").all() as { id: string }[]).map(r => r.id);
+  if (nonSeedIds.length > 0) {
+    for (const id of nonSeedIds) {
+      db.prepare("DELETE FROM messages WHERE discussion_id = ?").run(id);
+      db.prepare("DELETE FROM discussion_events WHERE discussion_id = ?").run(id);
+      db.prepare("DELETE FROM discussion_insights WHERE discussion_id = ?").run(id);
+      db.prepare("DELETE FROM participants WHERE discussion_id = ?").run(id);
+      db.prepare("DELETE FROM discussions WHERE id = ?").run(id);
+    }
+    console.log(`🧹 已清理 ${nonSeedIds.length} 条非 DEMO 讨论`);
+  }
+
   const count = (db.prepare("SELECT COUNT(*) as c FROM discussions").get() as { c: number }).c;
   if (count >= 5) { console.log(`📋 SQLite 已有 ${count} 条讨论，跳过 seed`); return; }
 
