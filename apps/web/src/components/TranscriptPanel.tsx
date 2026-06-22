@@ -44,7 +44,7 @@ export function TranscriptPanel({ messages, scrollTrigger }: { messages: any[]; 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       <h4 style={{ ...typography.heading, flexShrink: 0, margin: `0 0 ${space.sm}px` }}>发言记录</h4>
-      <div ref={containerRef} onScroll={handleScroll} style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+      <div ref={containerRef} onScroll={handleScroll} style={{ flex: 1, overflowY: "auto", minHeight: 0, paddingRight: 4 }}>
         {(!messages || messages.length === 0) && (
           <p style={{ ...typography.caption, color: colors.ash, textAlign: "center", padding: space.xl }}>讨论即将开始 · · ·</p>
         )}
