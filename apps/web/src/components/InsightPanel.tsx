@@ -35,7 +35,7 @@ export function InsightPanel({ insights }: { insights: any }) {
           const text = clean(item.content ?? item);
           return (
             <div key={i} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px solid #eee" }}>
-              <TypewriterText text={text} isNew={newC.has(i)} speed={150} />
+              <TypewriterText text={text} isNew={newC.has(i)} speed={50} />
             </div>
           );
         })}
@@ -47,7 +47,7 @@ export function InsightPanel({ insights }: { insights: any }) {
           const text = clean(item.content ?? item);
           return (
             <div key={i} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px solid #eee" }}>
-              <TypewriterText text={text} isNew={newD.has(i)} speed={150} />
+              <TypewriterText text={text} isNew={newD.has(i)} speed={50} />
             </div>
           );
         })}

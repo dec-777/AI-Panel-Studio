@@ -6,27 +6,58 @@ interface Props {
   speed?: number;
 }
 
-/** 打字机效果：新内容逐字显示，历史内容直接显示 */
+/** DeepSeek 风格的打字机效果：逐字渐入，平滑过渡 */
 export function TypewriterText({ text, isNew, speed = 50 }: Props) {
-  const [displayed, setDisplayed] = useState(isNew ? "" : text);
-  const indexRef = useRef(isNew ? 0 : text.length);
+  const [index, setIndex] = useState(isNew ? 0 : text.length);
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   const animate = useCallback(() => {
-    if (indexRef.current < text.length) {
-      indexRef.current++;
-      setDisplayed(text.slice(0, indexRef.current));
+    setIndex(prev => {
+      if (prev >= text.length) {
+        clearInterval(timerRef.current);
+        return prev;
+      }
+      return prev + 1;
+    });
+  }, [text.length]);
+
+  useEffect(() => {
+    if (!isNew) {
+      setIndex(text.length);
+      return;
     }
-  }, [text]);
+    setIndex(0);
+    timerRef.current = setInterval(animate, speed);
+    return () => clearInterval(timerRef.current);
+  }, [text, isNew, speed, animate]);
 
-  useEffect(() => {
-    if (!isNew || indexRef.current >= text.length) return;
-    const timer = setInterval(animate, speed);
-    return () => clearInterval(timer);
-  }, [animate, isNew, speed]);
+  if (!isNew) return <span>{text}</span>;
 
-  useEffect(() => {
-    if (!isNew) { setDisplayed(text); indexRef.current = text.length; }
-  }, [text, isNew]);
-
-  return <span>{displayed || (isNew ? "▊" : text)}</span>;
+  return (
+    <span style={{ position: "relative" }}>
+      <style>{`
+        @keyframes charFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+      `}</style>
+      {[...text].map((char, i) =>
+        i < index ? (
+          <span
+            key={i}
+            style={{
+              animation: i === index - 1 ? `charFadeIn 200ms ease-out` : "none",
+              display: "inline",
+            }}
+          >
+            {char}
+          </span>
+        ) : null
+      )}
+      {index < text.length && (
+        <span style={{ animation: "blink 1s step-end infinite", color: "#555" }}>▊</span>
+      )}
+      <style>{`@keyframes blink { 50% { opacity: 0; } }`}</style>
+    </span>
+  );
 }
