@@ -40,14 +40,14 @@ export function StudioPage({ discussionId, onBack }: Props) {
       const msgs = data.messages || [];
       msgs.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
-      // 消息已按时间排序，最后一条主持人发言去掉过渡语和追问就是总结
-      const hostMsgs = msgs.filter((m: any) => m.speakerRole === "host");
-      const isTransition = (c: string) => c.includes("让我来做最后的总结");
-      const lastHost = hostMsgs.length > 0 ? hostMsgs[hostMsgs.length - 1] : null;
-      const isQuestion = (c: string) => c.endsWith("？") || c.endsWith("?");
-      const isNotOpening = (c: string) => c.length > 80; // 开场白较短，总结较长
-      const isSummary = lastHost && !isTransition(lastHost.content) && !isQuestion(lastHost.content) && isNotOpening(lastHost.content);
-      if (isSummary) { dispatch({ type: "discussion_summary", payload: { message: lastHost } }); setDiscStatus("ended"); }
+      // 只在讨论已结束时才从消息中恢复总结（运行时由 SSE 推送）
+      if (data.discussion.status === "ended") {
+        const hostMsgs = msgs.filter((m: any) => m.speakerRole === "host");
+        const lastHost = hostMsgs.length > 0 ? hostMsgs[hostMsgs.length - 1] : null;
+        if (lastHost && !lastHost.content.includes("让我来做最后的总结") && !lastHost.content.endsWith("？")) {
+          dispatch({ type: "discussion_summary", payload: { message: lastHost } });
+        }
+      }
       else setDiscStatus(data.discussion.status);
       setLoading(false);
     }).catch(e => { setError(e.message); setLoading(false); });
