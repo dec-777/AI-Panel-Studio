@@ -30,19 +30,23 @@ export class DiscussionController {
     const [p, m, i] = await Promise.all([partRepo.findByDiscussionId(req.params.id), msgRepo.findByDiscussionId(req.params.id), insRepo.findByDiscussionId(req.params.id)]);
     res.json(DiscussionPresenter.toDetailResponse(d as any, p, m as any, i));
   }
+  // 防止同一讨论同时运行多个编排器
+  private runningOrchestrators = new Set<string>();
+
   async start(req: Request, res: Response) {
     const d = await discRepo.findById(req.params.id);
     if (!d) return res.status(404).json({ error: "讨论不存在" });
 
     // 如果讨论已经在运行中（编排器崩溃后恢复），直接重启编排器
     if (d.status === "running") {
-      // 重置所有卡住的参与者状态
-      const participants = await partRepo.findByDiscussionId(req.params.id);
-      for (const p of participants) {
-        if (p.status !== "idle") { p.status = "idle"; await partRepo.save(p); }
+      if (this.runningOrchestrators.has(req.params.id)) {
+        return res.json({ discussionId: req.params.id, status: "running", phase: d.phase, recovered: false, note: "编排器已在运行中" });
       }
+      const participants = await partRepo.findByDiscussionId(req.params.id);
+      for (const p of participants) { if (p.status !== "idle") { p.status = "idle"; await partRepo.save(p); } }
       const speechGen = await getSpeechGen();
-      runOrchestrator(req.params.id, speechGen);
+      this.runningOrchestrators.add(req.params.id);
+      runOrchestrator(req.params.id, speechGen).finally(() => this.runningOrchestrators.delete(req.params.id));
       return res.json({ discussionId: req.params.id, status: "running", phase: d.phase, recovered: true });
     }
 
@@ -50,9 +54,9 @@ export class DiscussionController {
     const result = await uc.execute(req.params.id);
     sseManager.publish(req.params.id, { type: "discussion_started", payload: result });
     res.json(result);
-    // 后台推进讨论
     const speechGen = await getSpeechGen();
-    runOrchestrator(req.params.id, speechGen);
+    this.runningOrchestrators.add(req.params.id);
+    runOrchestrator(req.params.id, speechGen).finally(() => this.runningOrchestrators.delete(req.params.id));
   }
   async events(req: Request, res: Response) {
     const d = await discRepo.findById(req.params.id);
