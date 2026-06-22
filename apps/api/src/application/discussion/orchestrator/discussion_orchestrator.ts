@@ -68,15 +68,33 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
     await new Promise(r => setTimeout(r, 2000));
     sseManager.publish(discussionId, { type: "agent_status_update", payload: { participantId: candidateId, status: "idle" } });
 
-    // 每 3 轮发言后提取共识分歧，基于全部发言
+    // 每 3 轮发言后提取共识分歧，基于全部发言，与前次对比去重
     if ((turn + 1) % 3 === 0) {
       const isApiMode = typeof speechGen.generateHostProbing === "function";
       const extractor = isApiMode
         ? new DeepseekInsightExtractor(new DeepseekClient(process.env.DEEPSEEK_API_KEY || "", 15000))
         : new FakeInsightExtractor();
+
+      // 先读取前一次的共识/分歧用于对比
+      const prev = await insRepo.findByDiscussionId(discussionId);
+      const prevConsensus: string[] = prev?.consensus?.map((c: any) => c.content ?? c) ?? [];
+      const prevDisagreements: string[] = prev?.disagreements?.map((d: any) => d.content ?? d) ?? [];
+
       const insightUC = new ExtractInsightsUseCase(msgRepo, insRepo, extractor, new FakeSchemaValidator(), { check: (_t: any, i: any) => ({ accepted: [...i.consensus, ...i.disagreements], rejected: [] }) } as any, eventPub);
       const insights = await insightUC.execute(discussionId);
-      sseManager.publish(discussionId, { type: "insights_updated", payload: { consensus: insights.consensus, disagreements: insights.disagreements } });
+
+      // 对比去重：只保留前次没有的
+      const newConsensus = insights.consensus.filter((c: string) => !prevConsensus.includes(c));
+      const newDisagreements = insights.disagreements.filter((d: string) => !prevDisagreements.includes(d));
+
+      // 合并保存：旧 + 新
+      const mergedConsensus = [...prevConsensus.map(c => ({ content: c })), ...newConsensus.map(c => ({ content: c }))];
+      const mergedDisagreements = [...prevDisagreements.map(d => ({ content: d })), ...newDisagreements.map(d => ({ content: d }))];
+      await insRepo.replaceForDiscussion(discussionId, mergedConsensus, mergedDisagreements);
+
+      if (newConsensus.length > 0 || newDisagreements.length > 0) {
+        sseManager.publish(discussionId, { type: "insights_updated", payload: { consensus: newConsensus, disagreements: newDisagreements } });
+      }
     }
 
     // 每 5 轮主持人深度追问（问题多样化，结合上下文）
