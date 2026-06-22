@@ -41,7 +41,7 @@ export function TranscriptPanel({ messages }: { messages: any[] }) {
   }, [messages, autoScroll]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       <h4 style={{ flexShrink: 0, margin: "0 0 8px" }}>实时发言记录</h4>
       <div ref={containerRef} onScroll={handleScroll} style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
         {(!messages || messages.length === 0) && <p style={{ color: "#888" }}>暂无发言</p>}
