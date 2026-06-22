@@ -98,7 +98,7 @@ export async function runOrchestrator(discussionId: string, speechGen: SpeechGen
       // 合并保存：旧 + 新
       const mergedConsensus = [...prevConsensus.map(c => ({ content: c })), ...newConsensus.map(c => ({ content: c }))];
       const mergedDisagreements = [...prevDisagreements.map(d => ({ content: d })), ...newDisagreements.map(d => ({ content: d }))];
-      await insRepo.replaceForDiscussion(discussionId, mergedConsensus, mergedDisagreements);
+      try { await insRepo.replaceForDiscussion(discussionId, mergedConsensus, mergedDisagreements); } catch { break; }
 
       if (newConsensus.length > 0 || newDisagreements.length > 0) {
         sseManager.publish(discussionId, { type: "insights_updated", payload: { consensus: newConsensus, disagreements: newDisagreements } });
