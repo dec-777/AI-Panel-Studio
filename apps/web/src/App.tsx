@@ -19,7 +19,7 @@ export function App() {
     setJoining(true);
     try {
       const detail = await fetchDiscussionDetail(id);
-      if (detail.discussion.status === "preparing") await startDiscussion(id);
+      if (detail.discussion.status === "preparing" || detail.discussion.status === "running") await startDiscussion(id);
       setStudioId(id); setPage("studio");
     } catch (e: any) { alert(e.message); }
     finally { setJoining(false); }

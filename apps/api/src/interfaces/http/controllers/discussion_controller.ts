@@ -31,6 +31,21 @@ export class DiscussionController {
     res.json(DiscussionPresenter.toDetailResponse(d as any, p, m as any, i));
   }
   async start(req: Request, res: Response) {
+    const d = await discRepo.findById(req.params.id);
+    if (!d) return res.status(404).json({ error: "讨论不存在" });
+
+    // 如果讨论已经在运行中（编排器崩溃后恢复），直接重启编排器
+    if (d.status === "running") {
+      // 重置所有卡住的参与者状态
+      const participants = await partRepo.findByDiscussionId(req.params.id);
+      for (const p of participants) {
+        if (p.status !== "idle") { p.status = "idle"; await partRepo.save(p); }
+      }
+      const speechGen = await getSpeechGen();
+      runOrchestrator(req.params.id, speechGen);
+      return res.json({ discussionId: req.params.id, status: "running", phase: d.phase, recovered: true });
+    }
+
     const uc = new StartDiscussionUseCase(discRepo, partRepo, startPolicy, getEventPub(), getRunner(), getClock());
     const result = await uc.execute(req.params.id);
     sseManager.publish(req.params.id, { type: "discussion_started", payload: result });
