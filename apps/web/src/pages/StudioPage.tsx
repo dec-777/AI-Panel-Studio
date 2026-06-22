@@ -7,8 +7,23 @@ import { SummaryCard } from "../components/SummaryCard.js";
 import { ErrorBanner } from "../components/ErrorBanner.js";
 import { useDiscussionEvents } from "../hooks/useDiscussionEvents.js";
 import { initialStudioState, studioReducer } from "../state/studioReducer.js";
+import { colors, typography, space, border, radius, layout, font } from "../styles/design-tokens.js";
 
 interface Props { discussionId: string; onBack: () => void; }
+
+const S = {
+  page: { display: "flex", flexDirection: "column", height: "100vh", fontFamily: font.body, background: colors.page, color: colors.ink } as React.CSSProperties,
+  topBar: { height: layout.topBarH, padding: `0 ${space.lg}px`, borderBottom: border.thin, display: "flex", justifyContent: "space-between", alignItems: "center", background: colors.surface, flexShrink: 0 } as React.CSSProperties,
+  panel: (w: number, side: "right"|"left") => ({
+    width: w, [`border${side === "left" ? "Left" : "Right"}` as string]: border.thin, overflowY: "auto" as const, padding: space.sm, background: colors.surface, flexShrink: 0,
+  }),
+  center: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0, padding: space.sm } as React.CSSProperties,
+  btn: (variant: "ghost"|"danger") => ({
+    padding: `5px 14px`, border: `1px solid ${variant === "danger" ? colors.rust : colors.charcoal}`, borderRadius: radius.md,
+    cursor: "pointer", fontSize: 12, fontWeight: 600, background: "transparent",
+    color: variant === "danger" ? colors.rust : colors.charcoal,
+  } as React.CSSProperties),
+};
 
 export function StudioPage({ discussionId, onBack }: Props) {
   const [state, dispatch] = useReducer(studioReducer, initialStudioState());
@@ -25,25 +40,19 @@ export function StudioPage({ discussionId, onBack }: Props) {
       const msgs = data.messages || [];
       msgs.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
-      // 重新进入时检测主持人总结：取最后一条主持人消息，过滤掉过渡语
       const hostMsgs = msgs.filter((m: any) => m.speakerRole === "host");
       const isTransition = (c: string) => c.includes("让我来做最后的总结") || c.includes("现在让我来");
       const summaryMsg = [...hostMsgs].reverse().find((m: any) =>
         !isTransition(m.content) && (m.content?.includes("总结") || m.content?.includes("感谢各位专家") || m.content?.includes("精彩的讨论") || m.content?.includes("真知灼见"))
-      ) || [...hostMsgs].reverse()[0]; // fallback：取最后一条 host 消息
-      if (summaryMsg) {
-        dispatch({ type: "discussion_summary", payload: { message: summaryMsg } });
-        setDiscStatus("ended");
-      } else {
-        setDiscStatus(data.discussion.status);
-      }
+      ) || [...hostMsgs].reverse()[0];
+      if (summaryMsg) { dispatch({ type: "discussion_summary", payload: { message: summaryMsg } }); setDiscStatus("ended"); }
+      else setDiscStatus(data.discussion.status);
       setLoading(false);
     }).catch(e => { setError(e.message); setLoading(false); });
   }, [discussionId]);
 
   const handleEvent = useCallback((event: any) => {
     dispatch(event);
-    // 收到总结即视为已结束
     if (event.type === "discussion_summary") setDiscStatus("ended");
     if (event.type === "discussion_ended") setDiscStatus("ended");
     if (event.type === "error") setError(event.payload?.message || "SSE 错误");
@@ -51,48 +60,42 @@ export function StudioPage({ discussionId, onBack }: Props) {
 
   const { reconnect } = useDiscussionEvents(discussionId, handleEvent);
 
-  async function handleEnd() {
-    try {
-      await endDiscussion(discussionId);
-      setDiscStatus("ended");
-    } catch (e: any) { setError(e.message); }
-  }
+  async function handleEnd() { try { await endDiscussion(discussionId); setDiscStatus("ended"); } catch (e: any) { setError(e.message); } }
 
-  if (error && loading) return <ErrorBanner message={error} onRetry={() => window.location.reload()} />;
-  if (loading) return <p>加载中...</p>;
+  if (error && loading) return <ErrorBanner message={error} onRetry={() => window.location.reload()} onBack={onBack} />;
+  if (loading) return <div style={{ ...S.page, justifyContent: "center", alignItems: "center" }}><p style={{ ...typography.caption, color: colors.ash }}>加载中 · · ·</p></div>;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", fontFamily: "sans-serif" }}>
-      <div style={{ padding: "8px 16px", borderBottom: "1px solid #ddd", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <button onClick={onBack} style={btnSm}>← 返回</button>
-          <strong style={{ marginLeft: 12 }}>{topic}</strong>
-          <span style={{ marginLeft: 8, color: discStatus === "running" ? "green" : discStatus === "ended" ? "gray" : "red" }}>[{discStatus === "running" ? "讨论中" : discStatus === "ended" ? "已结束" : discStatus}]</span>
+    <div style={S.page}>
+      {/* 顶部栏 */}
+      <div style={S.topBar}>
+        <div style={{ display: "flex", alignItems: "center", gap: space.md }}>
+          <button onClick={onBack} style={{ ...S.btn("ghost"), border: "none", padding: "4px 8px" }}>← 返回</button>
+          <strong style={{ ...typography.display, color: colors.ink }}>{topic}</strong>
+          <span style={{ fontSize: 12, fontWeight: 600, color: discStatus === "running" ? colors.sage : discStatus === "failed" ? colors.rust : colors.charcoal }}>
+            ● {discStatus === "running" ? "讨论中" : discStatus === "ended" ? "已结束" : discStatus}
+          </span>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          {error && <span style={{ color: "#DC2626", fontSize: 13 }}>{error}</span>}
-          <button onClick={reconnect} style={{ ...btnSm, background: "#666" }}>重连</button>
-          {discStatus === "running" && <button onClick={handleEnd} style={{ ...btnSm, background: "#DC2626" }}>结束讨论</button>}
+        <div style={{ display: "flex", gap: space.sm, alignItems: "center" }}>
+          {error && <span style={{ ...typography.caption, color: colors.rust }}>{error}</span>}
+          <button onClick={reconnect} style={S.btn("ghost")}>重连</button>
+          {discStatus === "running" && <button onClick={handleEnd} style={S.btn("danger")}>结束讨论</button>}
         </div>
       </div>
+
+      {/* 三栏 */}
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-        <div style={{ width: 220, borderRight: "1px solid #ddd", overflowY: "auto", padding: 8 }}>
+        <div style={S.panel(layout.leftW, "right")}>
           <ParticipantStatusPanel participants={state.participants.length > 0 ? state.participants : []} />
         </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, padding: 8 }}>
+        <div style={S.center}>
           <TranscriptPanel messages={state.messages} scrollTrigger={state.summary ? state.messages.length : undefined} />
-          {state.summary && (
-            <div style={{ flexShrink: 0 }}>
-              <SummaryCard summary={state.summary} />
-            </div>
-          )}
+          {state.summary && <div style={{ flexShrink: 0 }}><SummaryCard summary={state.summary} /></div>}
         </div>
-        <div style={{ width: 260, borderLeft: "1px solid #ddd", overflowY: "auto", padding: 8 }}>
+        <div style={S.panel(layout.rightW, "left")}>
           <InsightPanel insights={state.insights} />
         </div>
       </div>
     </div>
   );
 }
-
-const btnSm: React.CSSProperties = { padding: "4px 12px", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 13 };

@@ -55,7 +55,7 @@ export function TypewriterText({ text, isNew, speed = 50 }: Props) {
         ) : null
       )}
       {index < text.length && (
-        <span style={{ animation: "blink 1s step-end infinite", color: "#555" }}>▊</span>
+        <span style={{ animation: "blink 1s step-end infinite", color: "#C44953" }}>▊</span>
       )}
       <style>{`@keyframes blink { 50% { opacity: 0; } }`}</style>
     </span>
