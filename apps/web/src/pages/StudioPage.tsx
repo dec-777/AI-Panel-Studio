@@ -40,11 +40,13 @@ export function StudioPage({ discussionId, onBack }: Props) {
       const msgs = data.messages || [];
       msgs.forEach((m: any) => dispatch({ type: "message_created", payload: { message: m } }));
       if (data.insights) dispatch({ type: "insights_updated", payload: data.insights });
+      // 消息已按时间排序，最后一条主持人发言去掉过渡语和追问就是总结
       const hostMsgs = msgs.filter((m: any) => m.speakerRole === "host");
       const isTransition = (c: string) => c.includes("让我来做最后的总结");
-      // 仅当最后一条 host 消息是真正的总结时才标记已结束（含"总结"且不是问句）
       const lastHost = hostMsgs.length > 0 ? hostMsgs[hostMsgs.length - 1] : null;
-      const isSummary = lastHost && !isTransition(lastHost.content) && !lastHost.content?.endsWith("？") && lastHost.content?.includes("总结");
+      const isQuestion = (c: string) => c.endsWith("？") || c.endsWith("?");
+      const isNotOpening = (c: string) => c.length > 80; // 开场白较短，总结较长
+      const isSummary = lastHost && !isTransition(lastHost.content) && !isQuestion(lastHost.content) && isNotOpening(lastHost.content);
       if (isSummary) { dispatch({ type: "discussion_summary", payload: { message: lastHost } }); setDiscStatus("ended"); }
       else setDiscStatus(data.discussion.status);
       setLoading(false);
